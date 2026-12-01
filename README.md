@@ -111,7 +111,7 @@ cd backend
 dotnet test                 # Domain, Worker and API integration tests
 ```
 The automated tests are on the backend, where the business rules live. The frontend was verified with end-to-end
-runs in the browser (claimant on phone width, staff on desktop).
+runs in real Chrome (claimant on phone width, staff on desktop): **30 of 30 flows passed**, see [`docs/QA.md`](docs/QA.md).
 The API integration tests start a throwaway PostgreSQL with **Testcontainers**, so Docker must be running.
 On **Colima**, set these first:
 ```bash
