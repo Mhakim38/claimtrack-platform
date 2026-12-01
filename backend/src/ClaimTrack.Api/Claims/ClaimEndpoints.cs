@@ -10,6 +10,7 @@ public static class ClaimEndpoints
 {
     private const int DefaultPageSize = 20;
     private const int MaxPageSize = 100;
+    private const int MaxPage = 10_000; // keeps (page - 1) * pageSize far from int overflow
 
     public static void MapClaimEndpoints(this RouteGroupBuilder api)
     {
@@ -56,17 +57,17 @@ public static class ClaimEndpoints
 
         if (status is not null)
         {
-            if (Enum.TryParse<ClaimStatus>(status, true, out var s)) query = query.Where(c => c.Status == s);
+            if (TryParseName<ClaimStatus>(status, out var s)) query = query.Where(c => c.Status == s);
             else errors["status"] = [$"Unknown status '{status}'."];
         }
         if (market is not null)
         {
-            if (Enum.TryParse<Market>(market, true, out var m)) query = query.Where(c => c.Market == m);
+            if (TryParseName<Market>(market, out var m)) query = query.Where(c => c.Market == m);
             else errors["market"] = [$"Unknown market '{market}'."];
         }
         if (type is not null)
         {
-            if (Enum.TryParse<ClaimType>(type, true, out var t)) query = query.Where(c => c.Type == t);
+            if (TryParseName<ClaimType>(type, out var t)) query = query.Where(c => c.Type == t);
             else errors["type"] = [$"Unknown type '{type}'."];
         }
         // The assignment filter is for the staff queue; a claimant's list ignores it.
@@ -80,7 +81,7 @@ public static class ClaimEndpoints
         var size = pageSize ?? DefaultPageSize;
         var number = page ?? 1;
         if (size is < 1 or > MaxPageSize) errors["pageSize"] = [$"Must be between 1 and {MaxPageSize}."];
-        if (number < 1) errors["page"] = ["Must be 1 or more."];
+        if (number is < 1 or > MaxPage) errors["page"] = [$"Must be between 1 and {MaxPage}."];
         if (errors.Count > 0)
             return Results.ValidationProblem(errors, statusCode: StatusCodes.Status422UnprocessableEntity);
 
@@ -222,6 +223,10 @@ public static class ClaimEndpoints
         http.Response.Headers.ETag = $"\"{claim.Version}\"";
         return Results.Ok(detail);
     }
+
+    /// <summary>Enum by name only (case-insensitive). Enum.TryParse alone would also accept numbers like "99".</summary>
+    private static bool TryParseName<TEnum>(string value, out TEnum result) where TEnum : struct, Enum =>
+        Enum.TryParse(value, true, out result) && Enum.IsDefined(result) && !int.TryParse(value, out _);
 
     private static IResult? Required<T>(T? value, string field) where T : struct =>
         value is null
