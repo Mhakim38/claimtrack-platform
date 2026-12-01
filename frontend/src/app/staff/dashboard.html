@@ -3,6 +3,10 @@
   <ct-refresh-stamp [updatedAt]="updatedAt()" (refresh)="poll.next()" />
 </div>
 
+@if (workload.pollFailed() || exposure.pollFailed()) {
+  <ct-banner kind="info"><p>Could not refresh. {{ lastGoodTime() ? 'Showing data from ' + lastGoodTime() + '.' : 'Showing older data.' }}</p></ct-banner>
+}
+
 <section aria-labelledby="workload-title">
   <h2 id="workload-title" class="sr-only">Workload</h2>
   <ct-state [loading]="workload.loading()" loadingText="Loading workload..." [error]="workload.error()"

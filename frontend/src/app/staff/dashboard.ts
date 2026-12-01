@@ -1,10 +1,12 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { Observable, forkJoin, of, tap, catchError } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, tap } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { CurrencyExposure, Problem, Workload } from '../core/api.models';
+import { formatTime } from '../core/format';
 import { POLL_MS, startPolling } from '../core/polling';
 import { toProblem } from '../core/problem';
 import { MoneyPipe } from '../shared/pipes';
+import { Banner } from '../shared/banner';
 import { RefreshStamp } from '../shared/refresh-stamp';
 import { State } from '../shared/state';
 
@@ -13,21 +15,27 @@ class Section<T> {
   readonly data = signal<T | null>(null);
   readonly loading = signal(true);
   readonly error = signal<Problem | null>(null);
+  /** The last poll failed while older data is on screen. */
+  readonly pollFailed = signal(false);
 
   constructor(private load: () => Observable<T>) {}
 
-  fetch(): Observable<unknown> {
+  /** Emits true on success, false on failure (never errors, so one section can't break the other). */
+  fetch(): Observable<boolean> {
     return this.load().pipe(
       tap((d) => {
         this.data.set(d);
         this.error.set(null);
+        this.pollFailed.set(false);
         this.loading.set(false);
       }),
-      // A failed poll keeps the old numbers; only a failed first load shows the error.
+      map(() => true),
+      // A failed poll keeps the old numbers and says so; only a failed first load shows the error.
       catchError((err) => {
-        if (!this.data()) this.error.set(toProblem(err));
+        if (this.data()) this.pollFailed.set(true);
+        else this.error.set(toProblem(err));
         this.loading.set(false);
-        return of(null);
+        return of(false);
       }),
     );
   }
@@ -39,7 +47,7 @@ class Section<T> {
  */
 @Component({
   selector: 'ct-dashboard',
-  imports: [MoneyPipe, RefreshStamp, State],
+  imports: [MoneyPipe, RefreshStamp, State, Banner],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -55,9 +63,20 @@ export class Dashboard implements OnInit {
   ngOnInit(): void {
     this.poll = startPolling(
       POLL_MS.dashboard,
-      () => forkJoin([this.workload.fetch(), this.exposure.fetch()]).pipe(tap(() => this.updatedAt.set(new Date()))),
+      // "Updated" only moves when both sections refreshed.
+      () =>
+        forkJoin([this.workload.fetch(), this.exposure.fetch()]).pipe(
+          tap(([w, e]) => {
+            if (w && e) this.updatedAt.set(new Date());
+          }),
+        ),
       this.destroyRef,
     );
+  }
+
+  protected lastGoodTime(): string {
+    const d = this.updatedAt();
+    return d ? formatTime(d) : '';
   }
 
   protected days(n: number | null): string {
