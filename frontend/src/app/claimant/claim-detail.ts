@@ -51,7 +51,12 @@ export class ClaimDetail implements OnInit {
   protected readonly editing = computed(() => this.answer().trim().length > 0);
 
   protected readonly claim = computed(() => this.page?.claim() ?? null);
-  protected readonly openRequest = computed(() => this.claim()?.informationRequests.find((r) => r.status === 'Open') ?? null);
+  /** Answerable only while awaiting information: a rejected claim can still carry an Open request. */
+  protected readonly openRequest = computed(() => {
+    const c = this.claim();
+    if (c?.status !== 'AwaitingInformation') return null;
+    return c.informationRequests.find((r) => r.status === 'Open') ?? null;
+  });
   protected readonly answered = computed(() => this.claim()?.informationRequests.filter((r) => r.status === 'Answered') ?? []);
   protected readonly currentStep = computed(() => {
     const status = this.claim()?.status;
@@ -106,7 +111,7 @@ export class ClaimDetail implements OnInit {
         this.conflict.set(problem);
         this.page.reload().subscribe({
           next: (claim) => {
-            if (!claim.informationRequests.some((r) => r.status === 'Open')) {
+            if (claim.status !== 'AwaitingInformation' || !claim.informationRequests.some((r) => r.status === 'Open')) {
               this.unsentText.set(text);
               this.answer.set('');
             }
