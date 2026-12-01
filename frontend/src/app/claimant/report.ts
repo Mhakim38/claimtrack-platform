@@ -10,13 +10,14 @@ import { MoneyPipe } from '../shared/pipes';
 
 const MAX_TEXT = 2000;
 
-/** Mirrors the API rules: date not in the future, loss above 0 (it may exceed the sum insured). */
+/** Mirrors the API rules: date not in the future, loss above 0 with at most 2 decimals (it may exceed the sum insured). */
 function notInFuture(control: AbstractControl): ValidationErrors | null {
   return control.value && control.value > localToday() ? { future: true } : null;
 }
 function positive(control: AbstractControl): ValidationErrors | null {
-  const value = Number(control.value);
-  return control.value === null || control.value === '' || !(value > 0) ? { positive: true } : null;
+  const text = String(control.value ?? '').trim();
+  // Digits with at most 2 decimals, like the API (no thousands separators).
+  return !/^\d+(\.\d{1,2})?$/.test(text) || !(Number(text) > 0) ? { positive: true } : null;
 }
 
 /** Report an incident. All five fields required; 422 messages from the API land under their field. */
@@ -80,7 +81,7 @@ export class Report implements OnInit {
     if (control.invalid && (control.touched || this.submitted())) {
       const e = control.errors ?? {};
       if (e['future']) return 'Choose a date that is today or earlier.';
-      if (e['positive']) return 'Enter an amount greater than 0.';
+      if (e['positive']) return 'Enter an amount greater than 0, with at most 2 decimals.';
       if (e['maxlength']) return `Use at most ${MAX_TEXT} characters.`;
       return messages[field];
     }
