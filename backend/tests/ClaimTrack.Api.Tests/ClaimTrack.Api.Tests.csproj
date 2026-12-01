@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ClaimTrack.Api\ClaimTrack.Api.csproj" />
+    <ProjectReference Include="..\..\src\ClaimTrack.Worker\ClaimTrack.Worker.csproj" />
   </ItemGroup>
 
 </Project>

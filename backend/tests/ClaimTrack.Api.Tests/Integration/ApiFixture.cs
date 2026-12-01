@@ -1,5 +1,6 @@
 using ClaimTrack.Api.Messaging;
 using ClaimTrack.Api.Persistence;
+using ClaimTrack.Worker.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -39,6 +40,9 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     public string ConnectionString => _postgres.GetConnectionString();
 
+    public NotificationsDbContext NotificationsDb() =>
+        new(new DbContextOptionsBuilder<NotificationsDbContext>().UseNpgsql(ConnectionString).Options);
+
     async Task IAsyncLifetime.InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -47,6 +51,10 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         var actual = await QueryAsync(db => Task.FromResult(db.Database.GetConnectionString()));
         if (actual != _postgres.GetConnectionString())
             throw new InvalidOperationException("The Api is not using the test container's database.");
+
+        // The Api reads the notifications table but the Worker owns it, so use the Worker's migrations.
+        await using var notifications = NotificationsDb();
+        await notifications.Database.MigrateAsync();
     }
 
     async Task IAsyncLifetime.DisposeAsync()
