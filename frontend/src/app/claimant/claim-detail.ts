@@ -35,7 +35,11 @@ export class ClaimDetail implements OnInit {
   private api = inject(ApiService);
   private destroyRef = inject(DestroyRef);
 
-  protected page!: ClaimPage;
+  protected readonly page: ClaimPage = new ClaimPage(this.api, () => this.id(), this.destroyRef, () => this.editing(), (prev, next) => {
+      if (prev && prev.status !== next.status) this.statusAnnouncement.set(`Status changed to ${statusLabel(next.status)}.`);
+    });
+  protected readonly claim = this.page.claim;
+
   protected readonly steps = STEPS;
   protected answer = signal('');
   protected readonly sending = signal(false);
@@ -50,7 +54,6 @@ export class ClaimDetail implements OnInit {
   /** Editing = the claimant has typed an answer. Polling pauses so it is never overwritten. */
   protected readonly editing = computed(() => this.answer().trim().length > 0);
 
-  protected readonly claim = computed(() => this.page?.claim() ?? null);
   /** Answerable only while awaiting information: a rejected claim can still carry an Open request. */
   protected readonly openRequest = computed(() => {
     const c = this.claim();
@@ -64,9 +67,7 @@ export class ClaimDetail implements OnInit {
   });
 
   ngOnInit(): void {
-    this.page = new ClaimPage(this.api, this.id(), this.destroyRef, () => this.editing(), (prev, next) => {
-      if (prev && prev.status !== next.status) this.statusAnnouncement.set(`Status changed to ${statusLabel(next.status)}.`);
-    });
+    this.page.start();
   }
 
   protected stepState(status: ClaimStatus): 'done' | 'current' | 'todo' {

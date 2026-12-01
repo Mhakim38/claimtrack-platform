@@ -35,8 +35,12 @@ export class Assessment implements OnInit {
   private session = inject(SessionService);
   private destroyRef = inject(DestroyRef);
 
-  protected page!: ClaimPage;
-  protected readonly claim = computed(() => this.page?.claim() ?? null);
+  protected readonly page: ClaimPage = new ClaimPage(this.api, () => this.id(), this.destroyRef, () => this.editing(), (prev, next) => {
+      // Unedited reserve takes the new server value, so the prefill is never stale.
+      if (!prev || this.reserve() === amountText(prev.reserveAmount)) this.reserve.set(amountText(next.reserveAmount));
+    });
+  protected readonly claim = this.page.claim;
+
 
   // Action form values. Reserve is prefilled from the server; the others start empty.
   protected readonly reserve = signal('');
@@ -94,10 +98,7 @@ export class Assessment implements OnInit {
   });
 
   ngOnInit(): void {
-    this.page = new ClaimPage(this.api, this.id(), this.destroyRef, () => this.editing(), (prev, next) => {
-      // Unedited reserve takes the new server value, so the prefill is never stale.
-      if (!prev || this.reserve() === amountText(prev.reserveAmount)) this.reserve.set(amountText(next.reserveAmount));
-    });
+    this.page.start();
   }
 
   // ---- Confirm (inline, no browser dialog) --------------------------------------------------

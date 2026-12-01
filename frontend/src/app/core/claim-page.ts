@@ -18,16 +18,20 @@ export class ClaimPage {
   readonly loadError = signal<Problem | null>(null);
   readonly updatedAt = signal<Date | null>(null);
   readonly pollFailed = signal(false);
-  private readonly poll: Subject<void>;
+  private poll = new Subject<void>();
 
+  /** `id` is read lazily because route inputs are only set by ngOnInit. */
   constructor(
     private api: ApiService,
-    private id: string,
-    destroyRef: DestroyRef,
-    paused: () => boolean,
+    private id: () => string,
+    private destroyRef: DestroyRef,
+    private paused: () => boolean,
     private onChange: (previous: ClaimDetail | null, next: ClaimDetail) => void = () => {},
-  ) {
-    this.poll = startPolling(POLL_MS.claim, () => this.fetch(), destroyRef, paused);
+  ) {}
+
+  /** Call from ngOnInit: the first load runs at once, then the 10s polling. */
+  start(): void {
+    this.poll = startPolling(POLL_MS.claim, () => this.fetch(), this.destroyRef, this.paused);
   }
 
   /** Refresh button and Retry. */
@@ -51,7 +55,7 @@ export class ClaimPage {
   }
 
   private fetch(): Observable<ClaimDetail> {
-    return this.api.claim(this.id).pipe(
+    return this.api.claim(this.id()).pipe(
       tap({
         next: (c) => {
           this.accept(c);
