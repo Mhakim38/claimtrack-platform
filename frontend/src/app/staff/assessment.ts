@@ -216,6 +216,8 @@ export class Assessment implements OnInit {
           const field = { reserve: 'amount', approve: 'amount', ask: 'question', reject: 'reason' }[action as string] ?? '';
           this.errors.set({ [action]: fieldError(problem, field) ?? problem.detail ?? problem.title });
           this.confirming.set(null);
+          // The focused button was disabled or removed: put focus on the field to fix.
+          setTimeout(() => document.getElementById(`${action}-input`)?.focus());
           return;
         }
         // 409 / 403 / network / 5xx: never retry. Reload even while editing, then explain.
