@@ -90,7 +90,7 @@ public class Claim
             Status = ClaimStatus.Submitted,
             SubmittedAt = now,
         };
-        claim.Record(ClaimEventTypes.ClaimSubmitted, claimant, now, $"Claim submitted, estimated loss {estimatedLoss} {claim.Currency}",
+        claim.Record(ClaimEventTypes.ClaimSubmitted, claimant, now, $"Claim submitted, estimated loss {Money(estimatedLoss)} {claim.Currency}",
             new ClaimSubmittedData(claim.Market.ToString(), claim.Type.ToString(), claim.Currency, estimatedLoss));
         return claim;
     }
@@ -118,7 +118,7 @@ public class Claim
             throw new BusinessRuleException("amount", "Reserve cannot be negative.");
 
         ReserveAmount = amount;
-        Record(ClaimEventTypes.ReserveSet, officer, now, $"Reserve set to {amount} {Currency}", new ReserveSetData(amount, Currency));
+        Record(ClaimEventTypes.ReserveSet, officer, now, $"Reserve set to {Money(amount)} {Currency}", new ReserveSetData(amount, Currency));
     }
 
     public InformationRequest RequestInformation(User officer, string question, DateTimeOffset now)
@@ -166,11 +166,11 @@ public class Claim
         if (amount <= 0)
             throw new BusinessRuleException("amount", "Approved amount must be greater than zero.");
         if (amount > policy.SumInsured)
-            throw new BusinessRuleException("amount", $"Approved amount cannot exceed the sum insured ({policy.SumInsured} {Currency}).");
+            throw new BusinessRuleException("amount", $"Approved amount cannot exceed the sum insured ({Money(policy.SumInsured)} {Currency}).");
 
         ApprovedAmount = amount;
         Status = ClaimStatus.Approved;
-        Record(ClaimEventTypes.ClaimApproved, officer, now, $"Approved for {amount} {Currency}", new ClaimApprovedData(amount, Currency));
+        Record(ClaimEventTypes.ClaimApproved, officer, now, $"Approved for {Money(amount)} {Currency}", new ClaimApprovedData(amount, Currency));
     }
 
     public void Settle(User officer, DateTimeOffset now)
@@ -182,7 +182,7 @@ public class Claim
         // Settlement records the decision only; the payment itself is out of scope.
         SettledAmount = ApprovedAmount;
         Status = ClaimStatus.Settled;
-        Record(ClaimEventTypes.ClaimSettled, officer, now, $"Settled for {SettledAmount} {Currency}",
+        Record(ClaimEventTypes.ClaimSettled, officer, now, $"Settled for {Money(SettledAmount!.Value)} {Currency}",
             new ClaimSettledData(SettledAmount!.Value, Currency));
     }
 
@@ -251,6 +251,9 @@ public class Claim
         if (AssignedOfficerId != officer.Id)
             throw new NotAllowedException("Only the officer assigned to this claim can do this.");
     }
+
+    /// <summary>Amounts in audit text: thousands separators, no trailing zeros, culture-independent.</summary>
+    private static string Money(decimal amount) => amount.ToString("#,0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     private static void RequireText(string? value, string field, string label)
     {
