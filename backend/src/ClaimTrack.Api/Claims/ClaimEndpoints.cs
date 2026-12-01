@@ -20,6 +20,7 @@ public static class ClaimEndpoints
         // Shared
         claims.MapGet("/", ListClaims)
             .Produces<PagedResult<ClaimListItem>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest) // e.g. pageSize=abc
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
         claims.MapGet("/{id:guid}", GetClaim)
             .Produces<ClaimDetail>()
@@ -248,9 +249,17 @@ public static class ClaimEndpoints
         return Results.Ok(detail);
     }
 
-    /// <summary>Enum by name only (case-insensitive). Enum.TryParse alone would also accept numbers like "99".</summary>
-    private static bool TryParseName<TEnum>(string value, out TEnum result) where TEnum : struct, Enum =>
-        Enum.TryParse(value, true, out result) && Enum.IsDefined(result) && !int.TryParse(value, out _);
+    /// <summary>
+    /// One enum value by name (case-insensitive). Enum.TryParse alone would also accept numbers like "99"
+    /// and comma lists like "Submitted,UnderReview", which it silently combines into one value.
+    /// </summary>
+    internal static bool TryParseName<TEnum>(string value, out TEnum result) where TEnum : struct, Enum
+    {
+        result = default;
+        if (value.Contains(',') || int.TryParse(value, out _))
+            return false;
+        return Enum.TryParse(value, true, out result) && Enum.IsDefined(result);
+    }
 
     private static IResult? Required<T>(T? value, string field) where T : struct =>
         value is null

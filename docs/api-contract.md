@@ -16,9 +16,10 @@ environment other than Development while this identity is in place.
 
 Every error is `application/problem+json`. One table for the whole API.
 
-Order of checks: the **request shape** is checked first (unreadable request → 400, a required field missing → 422),
-then identity and role (401/403), then the claim (404), then the domain rules in the order
-role → status → assigned officer → values. So `{}` sent to `/approve` is a 422 for anyone who passes the role check.
+Order of checks: identity (401) and the endpoint's role policy (403) first, then the **request shape**
+(unreadable request → 400, a required field missing → 422), then the claim (404), then the domain rules in the order
+role → status → assigned officer → values. So a claimant sending `{}` to `/approve` gets 403, while a manager
+(who passes the staff policy) gets 422 for the missing amount before the domain's "officers only" 403.
 
 | Status | When |
 |---|---|
