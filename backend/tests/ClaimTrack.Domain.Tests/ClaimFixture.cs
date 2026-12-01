@@ -13,7 +13,8 @@ internal static class ClaimFixture
     public static readonly User OtherOfficer = new(Guid.NewGuid(), "Other Officer", Role.Officer, Market.MY);
     public static readonly User Manager = new(Guid.NewGuid(), "Test Manager", Role.Manager, Market.MY);
 
-    public static readonly Policy MotorPolicy = new(Guid.NewGuid(), "POL-MY-0001", Claimant.Id, ClaimType.Motor, Market.MY, 50_000m);
+    public static readonly Policy MotorPolicy = new(Guid.NewGuid(), "POL-MY-0001", Claimant.Id, ClaimType.Motor, Market.MY, 50_000m,
+        new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
 
     public const decimal EstimatedLoss = 8_000m;
 

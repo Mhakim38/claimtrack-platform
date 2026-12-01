@@ -66,6 +66,9 @@ public class Claim
         // already be tomorrow in UTC terms, so allow up to UTC today + 1 day.
         if (incidentDate > DateOnly.FromDateTime(now.UtcDateTime).AddDays(1))
             throw new BusinessRuleException("Incident date cannot be in the future.");
+        if (!policy.Covers(incidentDate))
+            throw new BusinessRuleException(
+                $"The incident date is outside the policy's cover period ({policy.InceptionDate:yyyy-MM-dd} to {policy.ExpiryDate:yyyy-MM-dd}).");
         RequireText(incidentLocation, "Incident location");
         RequireText(description, "Description");
 
@@ -75,7 +78,7 @@ public class Claim
             ClaimNumber = claimNumber,
             PolicyId = policy.Id,
             ClaimantId = claimant.Id,
-            Type = policy.Product,
+            Type = policy.Product, // a claim's type is always its policy's product
             // Copied from the policy so the claim keeps them even if the policy changes later.
             Market = policy.Market,
             Currency = policy.Currency,
@@ -108,7 +111,8 @@ public class Claim
     public void SetReserve(User officer, decimal amount, DateTimeOffset now)
     {
         RequireStaffActor(officer);
-        RequireStatus("set a reserve on", ClaimStatus.UnderReview);
+        // Reserves get revised as information arrives, so this is also allowed while waiting for the claimant.
+        RequireStatus("set a reserve on", ClaimStatus.UnderReview, ClaimStatus.AwaitingInformation);
         RequireAssignedOfficer(officer);
         if (amount < 0)
             throw new BusinessRuleException("Reserve cannot be negative.");

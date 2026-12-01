@@ -52,6 +52,29 @@ public class ClaimLifecycleTests
     }
 
     [Fact]
+    public void SetReserve_is_allowed_while_awaiting_information_and_keeps_waiting()
+    {
+        var claim = AwaitingInformation();
+
+        claim.SetReserve(Officer, 9_000m, Now);
+
+        Assert.Equal(ClaimStatus.AwaitingInformation, claim.Status);
+        Assert.Equal(9_000m, claim.ReserveAmount);
+        Assert.NotNull(claim.OpenInformationRequest);
+    }
+
+    [Fact]
+    public void Claim_type_is_the_policy_product()
+    {
+        var property = new Policy(Guid.NewGuid(), "POL-MY-P-1", Claimant.Id, ClaimType.Property, Market.MY, 100_000m,
+            new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+
+        var claim = Claim.Submit(Claimant, property, "CLM-MY-2026-000009", new DateOnly(2026, 11, 1), "Ipoh", "Flood.", 500m, Now);
+
+        Assert.Equal(ClaimType.Property, claim.Type);
+    }
+
+    [Fact]
     public void RequestInformation_opens_a_request_and_waits_for_the_claimant()
     {
         var claim = UnderReview();

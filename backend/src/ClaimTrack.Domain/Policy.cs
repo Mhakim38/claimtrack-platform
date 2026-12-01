@@ -10,10 +10,13 @@ public class Policy
     public Market Market { get; private set; }
     public string Currency { get; private set; } = "";
     public decimal SumInsured { get; private set; }
+    public DateOnly InceptionDate { get; private set; }
+    public DateOnly ExpiryDate { get; private set; }
 
     private Policy() { } // EF
 
-    public Policy(Guid id, string policyNumber, Guid holderId, ClaimType product, Market market, decimal sumInsured)
+    public Policy(Guid id, string policyNumber, Guid holderId, ClaimType product, Market market, decimal sumInsured,
+        DateOnly inceptionDate, DateOnly expiryDate)
     {
         Id = id;
         PolicyNumber = policyNumber;
@@ -22,5 +25,10 @@ public class Policy
         Market = market;
         Currency = Markets.CurrencyOf(market);
         SumInsured = sumInsured;
+        InceptionDate = inceptionDate;
+        ExpiryDate = expiryDate;
     }
+
+    /// <summary>True when the date falls inside the cover period (both ends inclusive).</summary>
+    public bool Covers(DateOnly date) => date >= InceptionDate && date <= ExpiryDate;
 }

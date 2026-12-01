@@ -7,6 +7,7 @@ public class ClaimForbiddenTransitionTests
 {
     public static TheoryData<ClaimStatus> NotSubmitted => Except(ClaimStatus.Submitted);
     public static TheoryData<ClaimStatus> NotUnderReview => Except(ClaimStatus.UnderReview);
+    public static TheoryData<ClaimStatus> NotReservable => Except(ClaimStatus.UnderReview, ClaimStatus.AwaitingInformation);
     public static TheoryData<ClaimStatus> NotAwaitingInformation => Except(ClaimStatus.AwaitingInformation);
     public static TheoryData<ClaimStatus> NotApproved => Except(ClaimStatus.Approved);
     public static TheoryData<ClaimStatus> NotRejectable =>
@@ -16,8 +17,8 @@ public class ClaimForbiddenTransitionTests
     public void Assign_is_only_allowed_from_submitted(ClaimStatus from) =>
         AssertRefused(from, c => c.Assign(Officer, Now));
 
-    [Theory, MemberData(nameof(NotUnderReview))]
-    public void SetReserve_is_only_allowed_under_review(ClaimStatus from) =>
+    [Theory, MemberData(nameof(NotReservable))]
+    public void SetReserve_is_only_allowed_under_review_or_awaiting_information(ClaimStatus from) =>
         AssertRefused(from, c => c.SetReserve(Officer, 100m, Now));
 
     [Theory, MemberData(nameof(NotUnderReview))]

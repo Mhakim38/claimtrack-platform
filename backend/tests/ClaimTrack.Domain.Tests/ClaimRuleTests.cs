@@ -27,6 +27,32 @@ public class ClaimRuleTests
     public void Submit_allows_an_incident_up_to_utc_today_plus_one_day(int day) =>
         Assert.Equal(ClaimStatus.Submitted, Submit(incidentDate: new DateOnly(2026, 12, day)).Status);
 
+    private static readonly Policy FirstHalfOf2026 = new(Guid.NewGuid(), "POL-MY-M-H1", Claimant.Id, ClaimType.Motor,
+        Market.MY, 50_000m, new DateOnly(2026, 1, 1), new DateOnly(2026, 6, 30));
+
+    [Fact]
+    public void Submit_rejects_an_incident_before_the_policy_started()
+    {
+        var ex = Assert.Throws<BusinessRuleException>(() => SubmitOn(FirstHalfOf2026, new DateOnly(2025, 12, 31)));
+        Assert.Contains("cover period", ex.Message);
+    }
+
+    [Fact]
+    public void Submit_rejects_an_incident_after_the_policy_expired()
+    {
+        var ex = Assert.Throws<BusinessRuleException>(() => SubmitOn(FirstHalfOf2026, new DateOnly(2026, 7, 1)));
+        Assert.Contains("cover period", ex.Message);
+    }
+
+    [Theory]
+    [InlineData(1, 1)]   // first day of cover
+    [InlineData(6, 30)]  // last day of cover
+    public void Submit_allows_the_first_and_last_day_of_cover(int m, int d) =>
+        Assert.Equal(ClaimStatus.Submitted, SubmitOn(FirstHalfOf2026, new DateOnly(2026, m, d)).Status);
+
+    private static Claim SubmitOn(Policy policy, DateOnly incidentDate) =>
+        Claim.Submit(Claimant, policy, "CLM-MY-2026-000010", incidentDate, "Ipoh", "Dent on the door.", 500m, Now);
+
     [Theory]
     [InlineData("", "Description")]
     [InlineData("   ", "Description")]
