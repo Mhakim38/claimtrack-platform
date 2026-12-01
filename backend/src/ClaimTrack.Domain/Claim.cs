@@ -237,7 +237,7 @@ public class Claim
 
     /// <summary>
     /// The single place that decides which role may work claims. Managers are view-only for now
-    /// (product decision Q-hana-2). Allowing them is a change to this line only.
+    /// (see docs/domain.md). Allowing them is a change to this line only.
     /// </summary>
     public static bool CanActOnClaims(Role role) => role == Role.Officer;
 

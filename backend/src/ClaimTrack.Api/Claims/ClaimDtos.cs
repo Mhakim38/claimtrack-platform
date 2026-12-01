@@ -26,7 +26,7 @@ public sealed record ClaimListItem(
 
 /// <summary>
 /// Claim detail. For claimant callers <c>ReserveAmount</c> is null and ReserveSet history is left out:
-/// the reserve is the insurer's internal estimate (Q-Mira-1).
+/// the reserve is the insurer's internal estimate (see docs/domain.md).
 /// </summary>
 public sealed record ClaimDetail(
     Guid Id, string ClaimNumber, ClaimStatus Status, ClaimType Type, Market Market, string Currency,

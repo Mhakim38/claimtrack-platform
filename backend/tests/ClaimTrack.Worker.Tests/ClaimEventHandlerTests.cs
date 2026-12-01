@@ -101,6 +101,18 @@ public sealed class ClaimEventHandlerTests : IDisposable
         await AssertNothingSaved();
     }
 
+    // Postgres cannot store NUL in text, so retrying such a message would block its partition.
+    // SQLite would accept it, so this checks that the handler rejects it itself.
+    [Fact]
+    public async Task Message_containing_a_nul_character_is_rejected_and_nothing_is_saved()
+    {
+        var envelope = TestEvents.Envelope(ClaimEventTypes.ClaimRejected, new ClaimRejectedData("a\0b"));
+
+        await Assert.ThrowsAsync<JsonException>(() => HandleAsync(TestEvents.Json(envelope)));
+
+        await AssertNothingSaved();
+    }
+
     // Includes events whose payload is never read to build the message.
     [Theory]
     [InlineData(ClaimEventTypes.ClaimApproved)]

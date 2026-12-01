@@ -31,6 +31,10 @@ public class ClaimEventHandler(NotificationsDbContext db, ILogger<ClaimEventHand
         var now = DateTimeOffset.UtcNow;
         var message = NotificationMessages.For(envelope);
 
+        // Postgres rejects NUL in text. That would look like a temporary failure and be retried forever.
+        if (message?.Contains('\0') == true)
+            throw new JsonException("Message contains a NUL character.");
+
         if (message is not null)
         {
             db.Notifications.Add(new Notification
