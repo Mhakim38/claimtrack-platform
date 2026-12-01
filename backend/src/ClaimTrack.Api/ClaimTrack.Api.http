@@ -1,5 +1,6 @@
 # ClaimTrack demo: run the requests top to bottom (VS Code REST Client / Rider / Visual Studio).
 # Seeded users (Development only, fictional): see DevSeeder.cs.
+# Start order: docker-compose up -d → Worker → Api. Browsable API reference: http://localhost:5080/scalar
 @base = http://localhost:5080/api/v1
 @aisyah = 11111111-0000-0000-0000-000000000001
 @daniel = 11111111-0000-0000-0000-000000000002
@@ -70,6 +71,10 @@ Content-Type: application/json
 ### 7. Officer settles (settled amount = approved amount)
 POST {{base}}/claims/{{submit.response.body.id}}/settle
 X-User-Id: {{farid}}
+
+### 8. Claimant's notifications (written by the Worker from the Kafka events, a second or two later)
+GET {{base}}/notifications
+X-User-Id: {{aisyah}}
 
 ### Full detail with history, as the officer sees it
 GET {{base}}/claims/{{submit.response.body.id}}
