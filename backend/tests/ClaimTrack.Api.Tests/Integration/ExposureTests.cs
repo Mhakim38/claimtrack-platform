@@ -78,6 +78,33 @@ public class ExposureTests(ApiFixture api) : ApiTest(api)
         });
     }
 
+    [Fact]
+    public async Task A_claim_lands_in_its_own_market_and_type_bucket()
+    {
+        var market = await BucketAsync("MYR", "byMarket", "market", "MY");
+        var type = await BucketAsync("MYR", "byType", "type", "Motor");
+
+        await SubmitAsync(estimatedLoss: 250m); // Aisyah's MY motor policy
+
+        Assert.Equal(market with { Outstanding = market.Outstanding + 250m, OpenCount = market.OpenCount + 1 },
+            await BucketAsync("MYR", "byMarket", "market", "MY"));
+        Assert.Equal(type with { Outstanding = type.Outstanding + 250m, OpenCount = type.OpenCount + 1 },
+            await BucketAsync("MYR", "byType", "type", "Motor"));
+    }
+
+    /// <summary>One row of a currency's breakdown (byMarket or byType); zero if it isn't there yet.</summary>
+    private async Task<Exposure> BucketAsync(string currency, string breakdown, string key, string value)
+    {
+        var all = await ReadAsync(await SendAsync(Officer, HttpMethod.Get, "/dashboard/exposure"));
+        var row = all.EnumerateArray().SingleOrDefault(c => c.GetProperty("currency").GetString() == currency);
+        if (row.ValueKind == JsonValueKind.Undefined)
+            return new Exposure(0m, 0);
+        var bucket = row.GetProperty(breakdown).EnumerateArray().SingleOrDefault(b => b.GetProperty(key).GetString() == value);
+        return bucket.ValueKind == JsonValueKind.Undefined
+            ? new Exposure(0m, 0)
+            : new Exposure(bucket.GetProperty("outstanding").GetDecimal(), bucket.GetProperty("openCount").GetInt32());
+    }
+
     private async Task AssertAddedAsync(Exposure start, decimal outstanding, int openCount) =>
         Assert.Equal(new Exposure(start.Outstanding + outstanding, start.OpenCount + openCount), await ExposureAsync("MYR"));
 
