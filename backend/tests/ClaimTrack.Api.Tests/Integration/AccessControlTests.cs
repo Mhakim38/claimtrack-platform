@@ -30,8 +30,7 @@ public class AccessControlTests(ApiFixture api) : ApiTest(api)
 
         var response = await Api.CreateClient().SendAsync(request);
 
-        await ReadAsync(response, HttpStatusCode.Unauthorized);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        await AssertProblemAsync(response, HttpStatusCode.Unauthorized);
     }
 
     // ---- Claimant isolation ------------------------------------------------------------------------
@@ -43,7 +42,7 @@ public class AccessControlTests(ApiFixture api) : ApiTest(api)
 
         var response = await SendAsync(OtherClaimant, HttpMethod.Get, $"/claims/{id}");
 
-        await ReadAsync(response, HttpStatusCode.NotFound);
+        await AssertProblemAsync(response, HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -56,7 +55,7 @@ public class AccessControlTests(ApiFixture api) : ApiTest(api)
         var response = await SendAsync(OtherClaimant, HttpMethod.Post,
             $"/claims/{id}/information-requests/{requestId}/response", new { response = "Not my claim." });
 
-        await ReadAsync(response, HttpStatusCode.NotFound);
+        await AssertProblemAsync(response, HttpStatusCode.NotFound);
         var claim = await GetClaimAsync(id);
         Assert.Equal("AwaitingInformation", claim.GetProperty("status").GetString());
     }
@@ -82,6 +81,15 @@ public class AccessControlTests(ApiFixture api) : ApiTest(api)
         Assert.True(problem.GetProperty("errors").TryGetProperty("policyId", out _));
     }
 
+    [Fact]
+    public async Task A_claimant_gets_only_their_own_policies()
+    {
+        var policies = await ReadAsync(await SendAsync(OtherClaimant, HttpMethod.Get, "/policies"));
+
+        var numbers = policies.EnumerateArray().Select(p => p.GetProperty("policyNumber").GetString()!).Order();
+        Assert.Equal(["POL-HK-P-40001", "POL-SG-M-30001", "POL-TH-M-50001"], numbers);
+    }
+
     // ---- Roles -------------------------------------------------------------------------------------
 
     [Theory]
@@ -92,7 +100,7 @@ public class AccessControlTests(ApiFixture api) : ApiTest(api)
 
         var response = await SendAsync(Claimant, new HttpMethod(method), $"/claims/{id}/{action}", ActionBody);
 
-        await ReadAsync(response, HttpStatusCode.Forbidden);
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden);
     }
 
     [Theory]
@@ -102,7 +110,26 @@ public class AccessControlTests(ApiFixture api) : ApiTest(api)
     {
         var response = await SendAsync(Claimant, HttpMethod.Get, path);
 
-        await ReadAsync(response, HttpStatusCode.Forbidden);
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden);
+    }
+
+    [Theory]
+    [InlineData(false, "GET", "/policies")]
+    [InlineData(false, "GET", "/notifications")]
+    [InlineData(false, "POST", "/claims")]
+    [InlineData(false, "POST", "/claims/{id}/information-requests/{id}/response")]
+    [InlineData(true, "GET", "/policies")]
+    [InlineData(true, "GET", "/notifications")]
+    [InlineData(true, "POST", "/claims")]
+    [InlineData(true, "POST", "/claims/{id}/information-requests/{id}/response")]
+    public async Task Staff_calling_a_claimant_endpoint_is_403(bool asManager, string method, string path)
+    {
+        var url = path.Replace("{id}", Guid.NewGuid().ToString());
+        var body = method == "POST" ? NewClaimBody() : null;
+
+        var response = await SendAsync(asManager ? Manager : Officer, new HttpMethod(method), url, body);
+
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden);
     }
 
     [Theory]
@@ -134,7 +161,7 @@ public class AccessControlTests(ApiFixture api) : ApiTest(api)
 
         var response = await SendAsync(Manager, new HttpMethod(method), $"/claims/{id}/{action}", ActionBody);
 
-        await ReadAsync(response, HttpStatusCode.Forbidden);
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden);
         Assert.Equal("Submitted", (await GetClaimAsync(id)).GetProperty("status").GetString());
     }
 
@@ -150,7 +177,7 @@ public class AccessControlTests(ApiFixture api) : ApiTest(api)
 
         var response = await SendAsync(OtherOfficer, new HttpMethod(method), $"/claims/{id}/{action}", ActionBody);
 
-        await ReadAsync(response, HttpStatusCode.Forbidden);
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden);
     }
 
     [Fact]
@@ -162,6 +189,6 @@ public class AccessControlTests(ApiFixture api) : ApiTest(api)
 
         var response = await SendAsync(OtherOfficer, HttpMethod.Post, $"/claims/{id}/settle");
 
-        await ReadAsync(response, HttpStatusCode.Forbidden);
+        await AssertProblemAsync(response, HttpStatusCode.Forbidden);
     }
 }
