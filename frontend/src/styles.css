@@ -89,7 +89,7 @@ a { color: var(--ct-primary); }
 .btn-danger { border-color: var(--ct-danger); color: var(--ct-danger); }
 .btn-link { border-color: transparent; background: transparent; color: var(--ct-primary);
             text-decoration: underline; padding: 0 var(--ct-space-2); }
-.btn-sm { min-height: 36px; font-size: var(--ct-text-sm); padding: 0 var(--ct-space-3); }
+.btn-sm { font-size: var(--ct-text-sm); padding: 0 var(--ct-space-3); }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .75; cursor: not-allowed; }
 .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ct-space-2); }
