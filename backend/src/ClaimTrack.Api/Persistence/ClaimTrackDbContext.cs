@@ -112,7 +112,7 @@ public class ClaimTrackDbContext(DbContextOptions<ClaimTrackDbContext> options) 
     /// Saves the changes AND writes every pending domain event as an outbox row, in one SaveChanges,
     /// so one database transaction. A claim change and its event can never disagree.
     /// </summary>
-    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         var claims = ChangeTracker.Entries<Claim>()
             .Select(e => e.Entity)
@@ -123,7 +123,7 @@ public class ClaimTrackDbContext(DbContextOptions<ClaimTrackDbContext> options) 
             foreach (var domainEvent in claim.PendingEvents)
                 OutboxMessages.Add(ToOutboxMessage(claim, domainEvent));
 
-        var written = await base.SaveChangesAsync(cancellationToken);
+        var written = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
 
         // Only after a successful commit; if the save throws, the events stay queued with the claim.
         foreach (var claim in claims)
@@ -131,6 +131,10 @@ public class ClaimTrackDbContext(DbContextOptions<ClaimTrackDbContext> options) 
 
         return written;
     }
+
+    /// <summary>Blocked so no code path can save a claim change without its outbox rows.</summary>
+    public override int SaveChanges(bool acceptAllChangesOnSuccess) =>
+        throw new NotSupportedException("Use SaveChangesAsync, which also writes the outbox.");
 
     private static OutboxMessage ToOutboxMessage(Claim claim, ClaimDomainEvent domainEvent)
     {
