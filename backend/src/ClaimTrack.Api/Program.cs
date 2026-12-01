@@ -1,7 +1,15 @@
+using System.Text.Json.Serialization;
+using ClaimTrack.Api.Auth;
+using ClaimTrack.Api.Claims;
+using ClaimTrack.Api.Dashboard;
+using ClaimTrack.Api.Errors;
 using ClaimTrack.Api.Persistence;
+using ClaimTrack.Api.Users;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+const string FrontendCors = "Frontend";
 
 // ---- Persistence -------------------------------------------------------------------------------
 var connectionString = builder.Configuration.GetConnectionString("ClaimTrack")
@@ -13,7 +21,22 @@ builder.Services.AddDbContext<ClaimTrackDbContext>(options => options
 // ---- Messaging (outbox publisher) --------------------------------------------------------------
 // The background publisher that sends outbox rows to Kafka is registered here (see Api/Messaging).
 
+// ---- Identity (development header, see docs/scope.md) ------------------------------------------
+builder.Services
+    .AddAuthentication(DevHeaderAuthenticationHandler.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, DevHeaderAuthenticationHandler>(DevHeaderAuthenticationHandler.SchemeName, null);
+builder.Services.AddAuthorizationBuilder().AddClaimTrackPolicies();
+
 // ---- HTTP ---------------------------------------------------------------------------------------
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddCors(o => o.AddPolicy(FrontendCors, p => p
+    .WithOrigins("http://localhost:4200")
+    .AllowAnyMethod()
+    .WithHeaders("Content-Type", DevHeaderAuthenticationHandler.HeaderName, "If-Match")
+    .WithExposedHeaders("ETag", "Location")));
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -28,9 +51,20 @@ if (app.Environment.IsDevelopment())
 }
 
 // ---- Pipeline -----------------------------------------------------------------------------------
+app.UseExceptionHandler();
+app.UseStatusCodePages(); // empty 401/403/404 responses get a problem+json body
+app.UseCors(FrontendCors);
+app.UseAuthentication();
+app.UseAuthorization();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi(); // /openapi/v1.json
 }
+
+var api = app.MapGroup("/api/v1");
+api.MapUserEndpoints();
+api.MapClaimEndpoints();
+api.MapDashboardEndpoints();
 
 app.Run();
