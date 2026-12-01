@@ -114,7 +114,10 @@ against the brief (like a mock panel), with the lead AI giving the final verdict
 
 **About the early commit timestamps:** the docs on `main` were drafted by the lead AI between about 18:05 and 18:12, from
 the Entry 1 analysis, and committed as separate logical commits. That's why they're only seconds/minutes apart.
-<!-- TODO Hakim: does your time count start at 17:50 (analysis) or 18:12 (first commit)? -->
+**Time box (my decision):** the clock starts when the assessment work started, right after my Mac was set up:
+**18:08** (hard cap 23:08). Two things happened before that, and I'm stating them openly rather than hiding them: the
+brief analysis in Entry 1 (about 17:50–17:55) and installing the toolchain in Entry 2 (about 18:00–18:06).
+The reviewer AI suggested counting from 17:50. I count from 18:08, because installing an SDK is not assessment work.
 
 ---
 
