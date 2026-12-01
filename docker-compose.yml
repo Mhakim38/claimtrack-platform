@@ -21,7 +21,7 @@ services:
   # Single-node Kafka in KRaft mode (broker and controller in one process, no ZooKeeper).
   # Apps on the host use localhost:9092; containers use kafka:19092.
   kafka:
-    image: apache/kafka:latest
+    image: apache/kafka:4.3.1
     ports:
       - "127.0.0.1:9092:9092"
     environment:
@@ -52,7 +52,7 @@ services:
 
   # Runs once: creates the topic described in docs/events.md, then exits.
   kafka-init:
-    image: apache/kafka:latest
+    image: apache/kafka:4.3.1
     depends_on:
       kafka:
         condition: service_healthy
