@@ -223,7 +223,7 @@ public static class ClaimEndpoints
         if (claim.AssignedOfficerId is { } officerId) userIds.Add(officerId);
         var names = await db.Users.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name, ct);
 
-        // The reserve is the insurer's internal estimate: claimants don't see it (Q-Mira-1).
+        // The reserve is the insurer's internal estimate: claimants don't see it (see docs/domain.md).
         var isClaimant = viewer.Role == Role.Claimant;
         var history = claim.History
             .Where(h => !(isClaimant && h.Type == ClaimEventTypes.ReserveSet))
