@@ -172,6 +172,7 @@ public class ClaimRuleTests
         claim.SetReserve(Officer, 1_234.50m, Now);
         claim.Approve(Officer, 1_234.5m, Now);
         Assert.Equal(1_234.5m, claim.ApprovedAmount);
+        Assert.Equal("Approved for 1,234.50 MYR", claim.History[^1].Detail);
     }
 
     [Fact]

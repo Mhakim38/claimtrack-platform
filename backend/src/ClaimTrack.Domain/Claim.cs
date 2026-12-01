@@ -265,8 +265,8 @@ public class Claim
             throw new NotAllowedException("Only the officer assigned to this claim can do this.");
     }
 
-    /// <summary>Amounts in audit text: thousands separators, no trailing zeros, culture-independent.</summary>
-    private static string Money(decimal amount) => amount.ToString("#,0.##", System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>Amounts in audit text: thousands separators, always 2 decimals, culture-independent.</summary>
+    private static string Money(decimal amount) => amount.ToString("#,0.00", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>
     /// Every amount is stored with 2 decimals (all currencies, IDR included). Anything finer is refused rather than
