@@ -15,6 +15,8 @@ public static class MessagingExtensions
         var config = new ProducerConfig
         {
             BootstrapServers = configuration["Kafka:BootstrapServers"] ?? "localhost:9092",
+            // The compose broker listens on IPv4 only; "localhost" may resolve to ::1 first.
+            BrokerAddressFamily = BrokerAddressFamily.V4,
             // Wait for all in-sync replicas, and let the broker drop duplicates caused by producer retries.
             Acks = Acks.All,
             EnableIdempotence = true,

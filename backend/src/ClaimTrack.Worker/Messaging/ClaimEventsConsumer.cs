@@ -24,6 +24,8 @@ public sealed class ClaimEventsConsumer(
         var config = new ConsumerConfig
         {
             BootstrapServers = configuration["Kafka:BootstrapServers"] ?? "localhost:9092",
+            // The compose broker listens on IPv4 only; "localhost" may resolve to ::1 first.
+            BrokerAddressFamily = BrokerAddressFamily.V4,
             GroupId = GroupId,
             EnableAutoCommit = false,
             // A new group starts from the beginning, so events published before it first ran are not missed.
