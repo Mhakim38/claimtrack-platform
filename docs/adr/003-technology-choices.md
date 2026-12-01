@@ -1,0 +1,21 @@
+# ADR-003: Technology choices (database, caching, testing, API tooling, frontend architecture)
+
+**Status:** Accepted · 1 Dec 2026
+
+The brief fixes Angular, a .NET or Java backend, and REST + Kafka. Everything else was ours to choose.
+The rule we used: **pick the boring, well-known option unless the domain needs something specific, and be able to explain it in one sentence.**
+
+| Area | Choice | Why | Rejected / next step |
+|---|---|---|---|
+| Backend | **.NET 10 (LTS)**, ASP.NET Core minimal APIs | LTS release. Minimal APIs keep each endpoint short and readable, with no controller ceremony | .NET 11 is a short-term release. Spring Boot was equally valid |
+| Database | **PostgreSQL 17** | Claims need transactions (claim change + outbox row together), a sequence for claim numbers, `numeric(18,2)` for money and `jsonb` for event payloads. Postgres does all of these | SQL Server works the same way but is heavier to run locally. A document DB would make the claim+outbox transaction harder |
+| Data access | **EF Core 10** + Npgsql, snake_case naming | Migrations, a LINQ-to-SQL query layer, and optimistic concurrency built in. Domain events become outbox rows in one `SaveChangesAsync` override | Dapper would mean hand-writing the concurrency and outbox plumbing |
+| Messaging | **Apache Kafka 4.3 (KRaft, single node)** + Confluent.Kafka | Required by the brief. KRaft means no ZooKeeper. The idempotent producer with `acks=all` is the safe default | Pinned image version, so the panel runs what we tested |
+| **Caching** | **None, on purpose** | Every officer action changes claim state, and the views that matter (claim status, liability exposure) must be **correct, not fast**. A cache would add a stale-data problem to exactly the numbers a manager relies on. At this scale Postgres answers in milliseconds, and the frontend polls every 10–30 s, which is light load | Cheapest first step: the API already returns an **ETag** on claims, so `If-None-Match` → 304 is a small addition. Then a short-lived output cache on the dashboards, then a Kafka-fed read model (ADR-001). Redis only if a measured hotspot needs it |
+| Unit tests | **xUnit** | The standard .NET test framework. Theory tests cover every forbidden transition in a few lines | – |
+| Integration tests | **WebApplicationFactory + Testcontainers.PostgreSql** | Tests run the real API against a **real Postgres** in a throwaway container, because the behaviour depends on Postgres (sequence, jsonb, the concurrency token, a forced race). In-memory providers would hide exactly those bugs | EF InMemory/SQLite for the API (rejected, for that reason). SQLite is used only for the Worker's small idempotency tests |
+| Test doubles | **NSubstitute** | Fakes the Kafka producer in the outbox-publisher tests (ordering, stop at the first failure) | – |
+| API tooling | **Built-in .NET OpenAPI** (`/openapi/v1.json`) + **Scalar** UI (Development only) + a `.http` request file | The backend owns the contract and publishes it. Scalar lets a reviewer call the API in the browser with the dev identity. The `.http` file is a runnable demo script | Swashbuckle (no longer the .NET default). A generated TypeScript client is the next step |
+| Frontend architecture | **Angular 21 standalone components, signals for state, RxJS for HTTP and polling, plain CSS, no component library** | One API service, one interceptor (dev identity), one role guard, small feature folders (`claimant/`, `staff/`, `shared/`, `core/`). Signals keep state simple, and RxJS (`exhaustMap`, `takeUntilDestroyed`) handles polling without leaks. No component library means nothing extra to learn or defend, at the cost of hand-built focus handling | NgRx (too heavy for this size), Angular Material (would set the look and the a11y behaviour for us, plus a large dependency) |
+| Pagination | **Server-side, async**: `CountAsync` + `Skip/Take` + `ToListAsync`, `?page=&pageSize=` (max 100) | The work queue grows without bound, so the database does the paging and the browser only ever holds one page | Keyset/cursor paging for very large queues |
+| Local runtime | **Docker Compose** (Postgres + Kafka), ports bound to 127.0.0.1 | One command for the infrastructure. Nothing is exposed beyond the machine (the brief forbids public hosting) | – |
