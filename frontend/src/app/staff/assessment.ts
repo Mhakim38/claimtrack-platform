@@ -86,15 +86,19 @@ export class Assessment implements OnInit {
   protected readonly anyAction = computed(() => Object.values(this.available()).some(Boolean));
   protected readonly closed = computed(() => ['Settled', 'Rejected'].includes(this.claim()?.status ?? ''));
 
-  /** Editing = any action form differs from the server value, or a confirm is open. Polling pauses. */
+  /**
+   * Editing = a visible action form differs from the server value, or a confirm is open. Polling pauses.
+   * Only forms on screen count, so text left in a form that disappeared can't pause polling forever.
+   */
   protected readonly editing = computed(() => {
     const c = this.claim();
+    const a = this.available();
     return (
       this.confirming() !== null ||
-      (c !== null && this.reserve() !== amountText(c.reserveAmount)) ||
-      this.approveAmount().trim() !== '' ||
-      this.question().trim() !== '' ||
-      this.reason().trim() !== ''
+      (a.reserve && c !== null && this.reserve() !== amountText(c.reserveAmount)) ||
+      (a.approve && this.approveAmount().trim() !== '') ||
+      (a.ask && this.question().trim() !== '') ||
+      (a.reject && this.reason().trim() !== '')
     );
   });
 
@@ -217,20 +221,25 @@ export class Assessment implements OnInit {
         // 409 / 403 / network / 5xx: never retry. Reload even while editing, then explain.
         this.confirming.set(null);
         this.failure.set(problem);
-        this.page.reload().subscribe({ next: () => this.keepUnsentText(action), error: () => {} });
+        this.page.reload().subscribe({ next: () => this.clearHiddenForms(), error: () => {} });
         setTimeout(() => this.failureBanner()?.focus());
       },
     });
   }
 
-  /** If the action that held typed text has gone (e.g. the claim moved on), show the text read-only. */
-  private keepUnsentText(action: Action): void {
-    const typed = action === 'ask' ? this.question() : action === 'reject' ? this.reason() : '';
-    if (typed.trim() && !this.available()[action]) {
-      this.unsentText.set(typed);
-      if (action === 'ask') this.question.set('');
-      if (action === 'reject') this.reason.set('');
-    }
+  /**
+   * After a reload, forms whose action has gone are cleared. Typed questions or reasons are kept
+   * read-only under the banner, so nothing the officer wrote is silently lost.
+   */
+  private clearHiddenForms(): void {
+    const a = this.available();
+    const unsent: string[] = [];
+    if (!a.ask && this.question().trim()) unsent.push(this.question().trim());
+    if (!a.reject && this.reason().trim()) unsent.push(this.reason().trim());
+    if (!a.ask) this.question.set('');
+    if (!a.reject) this.reason.set('');
+    if (!a.approve) this.approveAmount.set('');
+    this.unsentText.set(unsent.length ? unsent.join('\n\n') : null);
   }
 
   private resetForms(claim: ClaimDetail): void {
