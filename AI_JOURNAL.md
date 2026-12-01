@@ -182,6 +182,21 @@ taken on the fixed build), and have the lead AI personally re-check the frontend
 bodies, not just status codes**, plus server-side async pagination and docs vs code. Result: 76/76 API body checks,
 all 10 frontend models matching the live API, and paging verified in the browser.
 
+## Entry 7 — Tue 1 Dec 2026, 20:03–20:10 — Following the README as if I were the client
+
+**Asked:** follow the README exactly, as a reviewer setting the project up on their own computer, and make sure every step is valid.
+
+**What the lead AI did:** a fresh `git clone` from GitHub into an empty folder, then the README steps in order on a clean
+Docker state: compose up → Worker → API → `npm install` + `npm start`. Then the README's "Try this" table in a real browser:
+- Aisyah reports an incident (`CLM-MY-2026-000009`, MYR 1,850.40) → Farid assigns it and asks a question → Aisyah answers
+  → Farid approves MYR 1,800.00 and marks it settled → Aisyah sees "Settled: MYR 1,800.00" and 6 notifications delivered via Kafka.
+- Aisyah never sees the reserve. Daniel opening Aisyah's claim gets "Claim not found". The manager sees the dashboard and
+  "View only" on claims.
+
+**Result:** every step worked as written. Two first-run messages looked alarming without explanation, and are now
+explained in the README: a red `fail:` line from EF Core checking for a migrations table that doesn't exist yet, and npm 11's
+`install-scripts` warning. Both are harmless.
+
 ## Closing entry — Tue 1 Dec 2026, about 19:55
 
 - **Time:** clock started 18:08. Backend merged by 18:48, tests and security by 19:00, frontend by 19:05, docs and review until submission.
@@ -268,6 +283,7 @@ My own inputs during the session, paraphrased faithfully. Times are approximate.
 | 19:54 | Did you consider: *"database, caching, testing libraries, API tooling, frontend architecture are your decisions"* and *"a log of what you asked the AI"*? | **Two gaps found:** ADR-003 (including why there's no cache); an "Asked" line in every entry |
 | 19:58 | What did the team ask, and who answered? | Appendix A |
 | 20:00 | Add that as an appendix with times and commits; then add what **I** asked as well | Appendices A and B |
+| 20:03 | Follow the README as if you were the client setting it up on your own computer; make sure every step is valid. Then update the journal | Entry 7: fresh clone runs end to end; README notes for two first-run messages |
 
 ---
 
