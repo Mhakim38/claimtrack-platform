@@ -65,12 +65,17 @@ public class WorkloadTests(ApiFixture api) : ApiTest(api)
         var before = (await WorkloadAsync()).GetProperty("unassigned").GetInt32();
         var id = await SubmitAsync();
         await BackdateSubmissionAsync(id, days: 500);
+        try
+        {
+            var workload = await WorkloadAsync();
 
-        var workload = await WorkloadAsync();
-
-        Assert.Equal(before + 1, workload.GetProperty("unassigned").GetInt32());
-        Assert.Equal(500, workload.GetProperty("oldestUnassignedDays").GetInt32());
-        await RejectAsync(id); // leave no ancient claim behind
+            Assert.Equal(before + 1, workload.GetProperty("unassigned").GetInt32());
+            Assert.Equal(500, workload.GetProperty("oldestUnassignedDays").GetInt32());
+        }
+        finally
+        {
+            await RejectAsync(id); // leave no ancient claim behind, even if an assertion failed
+        }
     }
 
     [Fact]
@@ -79,11 +84,16 @@ public class WorkloadTests(ApiFixture api) : ApiTest(api)
         var id = await SubmitAsync();
         await AssignAsync(id);
         await BackdateSubmissionAsync(id, days: 400);
+        try
+        {
+            var row = OfficerRow(await WorkloadAsync());
 
-        var row = OfficerRow(await WorkloadAsync());
-
-        Assert.Equal(400, row.GetProperty("oldestOpenDays").GetInt32());
-        await RejectAsync(id);
+            Assert.Equal(400, row.GetProperty("oldestOpenDays").GetInt32());
+        }
+        finally
+        {
+            await RejectAsync(id); // leave no ancient claim behind, even if an assertion failed
+        }
     }
 
     private Task<int> BackdateSubmissionAsync(Guid id, int days)
