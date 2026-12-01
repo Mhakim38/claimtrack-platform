@@ -1,4 +1,4 @@
-import { DestroyRef, signal } from '@angular/core';
+import { DestroyRef, effect, signal, untracked } from '@angular/core';
 import { Observable, Subject, tap } from 'rxjs';
 import { ApiService } from './api.service';
 import { ClaimDetail, Problem } from './api.models';
@@ -7,7 +7,7 @@ import { toProblem } from './problem';
 
 /**
  * Loading and polling for one claim, shared by the claimant detail and the officer assessment.
- * - Polls every 10s while visible, and not while `paused()` (the user is editing).
+ * - Polls every 10s while visible, and not while `paused()` (the user is editing); fetches at once when editing ends.
  * - Ignores any response older than the claim on screen (a slow poll must not bring back old data).
  * - A failed poll keeps the old data and records when it last worked.
  */
@@ -27,7 +27,16 @@ export class ClaimPage {
     private destroyRef: DestroyRef,
     private paused: () => boolean,
     private onChange: (previous: ClaimDetail | null, next: ClaimDetail) => void = () => {},
-  ) {}
+  ) {
+    // When editing ends (paused goes true → false), fetch at once instead of waiting for the next tick.
+    // Created in a component field initializer, so effect() has its injection context.
+    let wasPaused = false;
+    effect(() => {
+      const isPaused = this.paused();
+      if (wasPaused && !isPaused) untracked(() => this.refresh());
+      wasPaused = isPaused;
+    });
+  }
 
   /** Call from ngOnInit: the first load runs at once, then the 10s polling. */
   start(): void {
