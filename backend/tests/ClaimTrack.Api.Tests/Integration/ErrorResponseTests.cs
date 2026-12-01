@@ -46,6 +46,7 @@ public class ErrorResponseTests(ApiFixture api) : ApiTest(api)
 
         await AssertProblemAsync(response, HttpStatusCode.Conflict);
         Assert.Equal(2, (await GetClaimAsync(id)).GetProperty("version").GetInt32());
+        Assert.Equal(2, (await OutboxRowsAsync(id)).Count);
     }
 
     [Theory]
@@ -139,14 +140,5 @@ public class ErrorResponseTests(ApiFixture api) : ApiTest(api)
         var response = await SendAsync(Officer, HttpMethod.Get, $"/claims?{query}");
 
         await AssertProblemAsync(response, HttpStatusCode.UnprocessableEntity, field);
-    }
-
-    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, params string[] fields)
-    {
-        var problem = await ReadAsync(response, status);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        Assert.Equal((int)status, problem.GetProperty("status").GetInt32());
-        foreach (var field in fields)
-            Assert.NotEmpty(problem.GetProperty("errors").GetProperty(field).EnumerateArray());
     }
 }

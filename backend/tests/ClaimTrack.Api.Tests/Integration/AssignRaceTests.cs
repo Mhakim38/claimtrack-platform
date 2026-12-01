@@ -32,11 +32,15 @@ public class AssignRaceTests(ApiFixture api) : ApiTest(api)
         Assert.Equal(
             [HttpStatusCode.OK, HttpStatusCode.Conflict],
             responses.Select(r => r.StatusCode).Order());
+        // The loser got past the status check and was stopped by the version token on save.
+        var loser = await ReadAsync(responses.Single(r => !r.IsSuccessStatusCode), HttpStatusCode.Conflict);
+        Assert.Equal("Concurrency conflict", loser.GetProperty("title").GetString());
         var winner = await ReadAsync(responses.Single(r => r.IsSuccessStatusCode));
         var claim = await GetClaimAsync(id);
         Assert.Equal(winner.GetProperty("assignedOfficerId").GetGuid(), claim.GetProperty("assignedOfficerId").GetGuid());
         Assert.Equal(2, claim.GetProperty("version").GetInt32());
         Assert.Equal(2, claim.GetProperty("history").GetArrayLength()); // submitted + one assignment
+        Assert.Equal(2, (await OutboxRowsAsync(id)).Count); // the loser published nothing
     }
 
     private async Task WaitForBlockedWritersAsync(int expected)

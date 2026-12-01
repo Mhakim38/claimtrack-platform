@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ClaimTrack.Api.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace ClaimTrack.Api.Tests.Integration;
 
@@ -60,6 +61,19 @@ public abstract class ApiTest(ApiFixture api)
 
     protected async Task<JsonElement> GetClaimAsync(Guid claimId, Guid? user = null) =>
         await ReadAsync(await SendAsync(user ?? Officer, HttpMethod.Get, $"/claims/{claimId}"));
+
+    /// <summary>A refusal as RFC 7807, with a message for each of the named fields.</summary>
+    protected static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, params string[] fields)
+    {
+        var problem = await ReadAsync(response, status);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal((int)status, problem.GetProperty("status").GetInt32());
+        foreach (var field in fields)
+            Assert.NotEmpty(problem.GetProperty("errors").GetProperty(field).EnumerateArray());
+    }
+
+    protected Task<List<OutboxMessage>> OutboxRowsAsync(Guid claimId) => Api.QueryAsync(db =>
+        db.OutboxMessages.AsNoTracking().Where(m => m.ClaimId == claimId).OrderBy(m => m.OccurredAt).ToListAsync());
 
     // ---- Actions that are expected to succeed ------------------------------------------------------
 

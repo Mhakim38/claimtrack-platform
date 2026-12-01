@@ -13,7 +13,7 @@ public class OutboxTests(ApiFixture api) : ApiTest(api)
     {
         var id = await SubmitAsync(estimatedLoss: 2_500m);
 
-        var row = Assert.Single(await RowsAsync(id));
+        var row = Assert.Single(await OutboxRowsAsync(id));
 
         var data = await AssertEnvelopeAsync(row, id, "ClaimSubmitted", sequence: 1);
         AssertFields(data, "market", "type", "currency", "estimatedLoss");
@@ -120,23 +120,53 @@ public class OutboxTests(ApiFixture api) : ApiTest(api)
     {
         var id = await SubmitAsync();
         await AssignAsync(id);
-        var before = await RowsAsync(id);
+        var before = await OutboxRowsAsync(id);
 
         var response = await SendAsync(Officer, HttpMethod.Post, $"/claims/{id}/{action}", new { amount = 999_999m });
 
         Assert.Equal(expected, response.StatusCode);
-        Assert.Equal(before.Count, (await RowsAsync(id)).Count);
+        Assert.Equal(before.Count, (await OutboxRowsAsync(id)).Count);
     }
 
-    private Task<List<OutboxMessage>> RowsAsync(Guid claimId) => Api.QueryAsync(db =>
-        db.OutboxMessages.AsNoTracking().Where(m => m.ClaimId == claimId).OrderBy(m => m.OccurredAt).ToListAsync());
+    /// <summary>
+    /// Makes the outbox insert fail inside the database: if the claim change were saved separately, it would survive.
+    /// </summary>
+    [Fact]
+    public async Task A_claim_change_is_rolled_back_when_its_outbox_row_cannot_be_written()
+    {
+        var id = await SubmitAsync();
+        await SqlAsync("""
+            CREATE FUNCTION claims.refuse_outbox() RETURNS trigger LANGUAGE plpgsql
+                AS $$ BEGIN RAISE EXCEPTION 'outbox unavailable'; END $$;
+            CREATE TRIGGER refuse_outbox BEFORE INSERT ON claims.outbox_messages
+                FOR EACH ROW EXECUTE FUNCTION claims.refuse_outbox();
+            """);
+        HttpResponseMessage response;
+        try
+        {
+            response = await SendAsync(Officer, HttpMethod.Post, $"/claims/{id}/assign");
+        }
+        finally
+        {
+            await SqlAsync("DROP FUNCTION claims.refuse_outbox() CASCADE;");
+        }
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        var claim = await GetClaimAsync(id);
+        Assert.Equal("Submitted", claim.GetProperty("status").GetString());
+        Assert.Equal(1, claim.GetProperty("version").GetInt32());
+        Assert.Equal(1, claim.GetProperty("history").GetArrayLength());
+        Assert.Single(await OutboxRowsAsync(id));
+    }
+
+    private Task<int> SqlAsync(string sql) => Api.QueryAsync(db => db.Database.ExecuteSqlRawAsync(sql));
 
     /// <summary>Runs one action and returns the single row it added.</summary>
     private async Task<OutboxMessage> OnlyNewRowAsync(Guid claimId, Func<Task> action)
     {
-        var before = (await RowsAsync(claimId)).Select(r => r.Id).ToHashSet();
+        var before = (await OutboxRowsAsync(claimId)).Select(r => r.Id).ToHashSet();
         await action();
-        return Assert.Single(await RowsAsync(claimId), r => !before.Contains(r.Id));
+        return Assert.Single(await OutboxRowsAsync(claimId), r => !before.Contains(r.Id));
     }
 
     /// <summary>Checks the row and its envelope against the claim; returns the envelope's data.</summary>
