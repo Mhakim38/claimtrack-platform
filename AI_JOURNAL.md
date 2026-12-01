@@ -6,6 +6,31 @@ what I challenged, what I overrode, and why. Not polished on purpose.
 **Tools:** Claude Code (Claude Opus 5.5) in the terminal, set up as a personal assistant persona I call "Yappy".
 **Rule I set myself:** I review every line before it is committed. If I can't explain it, it doesn't go in.
 
+## The AI team
+
+I ran the work as a small team of separate Claude Code sessions. Each one had its own role, brief, git branch
+and worktree. The names are just labels I use to tell the sessions apart; they're all the same AI tooling.
+The lead session (Yappy) acted as project manager, and I made the final calls on product questions.
+
+| Name | Role | Model | What it did in this project |
+|---|---|---|---|
+| **Yappy** | Lead / project manager | Opus | Analysed the brief, wrote the contract docs and ADRs, split the work, answered routine questions, gave the final verdict on every review, merged PRs |
+| **Team Build**: builds, works only on its own branch | | | |
+| Hana | Backend developer | Opus | Domain model and lifecycle rules, EF Core/Postgres + outbox writes, REST API, dashboards |
+| Kai | Infrastructure / messaging | Sonnet | docker-compose (Postgres + Kafka), outbox publisher, notification Worker, Worker tests |
+| Mira | UI/UX designer | Sonnet | Design spec for the Angular screens (no code) |
+| Zara | Frontend developer | Opus | Angular app built from the design spec |
+| Davai | Tester | Sonnet | API integration tests on a real Postgres, end-to-end QA in the browser |
+| Reza | Security reviewer | Opus | Read-only security gate: isolation, data exposure, input handling, git history scan |
+| **Team Panel**: independent reviewers, read-only, never build | | | |
+| Kenji | Lead judge | Opus | Architecture and brief-fit review, and of this journal |
+| Noa | UX judge | Sonnet | Design spec review, then frontend review |
+| Airi | Code judge | Sonnet | Code and test review of every backend branch before merge |
+
+How one change flowed: builder on a branch → independent review (SHIP / FIX) → fixes → lead AI's final verdict →
+pull request merged with a merge commit. Questions the builders couldn't settle from the docs came back to the lead AI,
+and product decisions came to me (see Entry 4).
+
 ---
 
 ## Entry 1 — Tue 1 Dec 2026, 17:50 — Brief analysis (before the clock)
