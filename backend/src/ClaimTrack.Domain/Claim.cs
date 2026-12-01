@@ -27,6 +27,8 @@ public class Claim
     public DateOnly IncidentDate { get; private set; }
     public string IncidentLocation { get; private set; } = "";
     public string Description { get; private set; } = "";
+    /// <summary>The policy's sum insured when the claim was submitted: the cap for reserve and approval.</summary>
+    public decimal SumInsured { get; private set; }
     public decimal EstimatedLoss { get; private set; }
     public decimal ReserveAmount { get; private set; }
     public decimal? ApprovedAmount { get; private set; }
@@ -82,6 +84,7 @@ public class Claim
             // Copied from the policy so the claim keeps them even if the policy changes later.
             Market = policy.Market,
             Currency = policy.Currency,
+            SumInsured = policy.SumInsured,
             IncidentDate = incidentDate,
             IncidentLocation = incidentLocation.Trim(),
             Description = description.Trim(),
@@ -156,17 +159,15 @@ public class Claim
             new InformationProvidedData(request.Id));
     }
 
-    public void Approve(User officer, decimal amount, Policy policy, DateTimeOffset now)
+    public void Approve(User officer, decimal amount, DateTimeOffset now)
     {
         RequireStaffActor(officer);
         RequireStatus("approve", ClaimStatus.UnderReview);
         RequireAssignedOfficer(officer);
-        if (policy.Id != PolicyId)
-            throw new ArgumentException("Policy does not match the claim.", nameof(policy));
         if (amount <= 0)
             throw new BusinessRuleException("amount", "Approved amount must be greater than zero.");
-        if (amount > policy.SumInsured)
-            throw new BusinessRuleException("amount", $"Approved amount cannot exceed the sum insured ({Money(policy.SumInsured)} {Currency}).");
+        if (amount > SumInsured)
+            throw new BusinessRuleException("amount", $"Approved amount cannot exceed the sum insured ({Money(SumInsured)} {Currency}).");
 
         ApprovedAmount = amount;
         Status = ClaimStatus.Approved;

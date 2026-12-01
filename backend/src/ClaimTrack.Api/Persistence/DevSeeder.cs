@@ -82,14 +82,14 @@ public static class DevSeeder
         // 4. Approved, not yet settled
         var c4 = await Submit(daniel, danielProperty, 20, "Kowloon Tong, Hong Kong", "Typhoon damage to windows and balcony.", 120_000m);
         c4.Assign(grace, DaysAgo(19));
-        c4.Approve(grace, 98_000m, danielProperty, DaysAgo(3));
+        c4.Approve(grace, 98_000m, DaysAgo(3));
 
         // 5. Settled
         var c5 = await Submit(aisyah, aisyahMotor, 25, "Shah Alam, Selangor", "Windscreen cracked by debris on the highway.", 1_800m);
         c5.Assign(farid, DaysAgo(24));
         var request = c5.RequestInformation(farid, "Do you have a photo of the windscreen?", DaysAgo(23));
         c5.ProvideInformation(aisyah, request.Id, "Yes, I've emailed two photos.", DaysAgo(22));
-        c5.Approve(farid, 1_650m, aisyahMotor, DaysAgo(10));
+        c5.Approve(farid, 1_650m, DaysAgo(10));
         c5.Settle(farid, DaysAgo(5));
 
         // 6. Rejected while still unassigned

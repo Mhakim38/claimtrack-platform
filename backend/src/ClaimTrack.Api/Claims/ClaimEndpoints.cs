@@ -142,16 +142,9 @@ public static class ClaimEndpoints
 
     // ---- Officer writes ----------------------------------------------------------------------------
 
-    private static async Task<IResult> ApproveClaim(Guid id, AmountRequest body, HttpContext http, ClaimTrackDbContext db, TimeProvider clock)
-    {
-        if (Required(body.Amount, "amount") is { } missing)
-            return missing;
-        var policyId = await db.Claims.Where(c => c.Id == id).Select(c => (Guid?)c.PolicyId).FirstOrDefaultAsync(http.RequestAborted);
-        if (policyId is null)
-            return ClaimNotFound();
-        var policy = await db.Policies.AsNoTracking().SingleAsync(p => p.Id == policyId, http.RequestAborted);
-        return await ActAsync(id, http, db, (claim, me) => claim.Approve(me, body.Amount!.Value, policy, clock.GetUtcNow()));
-    }
+    private static async Task<IResult> ApproveClaim(Guid id, AmountRequest body, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
+        Required(body.Amount, "amount")
+        ?? await ActAsync(id, http, db, (claim, me) => claim.Approve(me, body.Amount!.Value, clock.GetUtcNow()));
 
     // ---- Shared plumbing ---------------------------------------------------------------------------
 
@@ -221,7 +214,7 @@ public static class ClaimEndpoints
             claim.IncidentDate, claim.IncidentLocation, claim.Description,
             claim.EstimatedLoss, isClaimant ? null : claim.ReserveAmount, claim.ApprovedAmount, claim.SettledAmount, claim.RejectionReason,
             claim.SubmittedAt, claim.UpdatedAt, claim.Version,
-            policy.Id, policy.PolicyNumber, policy.Product, policy.SumInsured,
+            policy.Id, policy.PolicyNumber, policy.Product, claim.SumInsured,
             claim.ClaimantId, names[claim.ClaimantId],
             claim.AssignedOfficerId, claim.AssignedOfficerId is { } id ? names.GetValueOrDefault(id) : null,
             requests, history);

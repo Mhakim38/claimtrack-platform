@@ -89,7 +89,7 @@ public class ClaimRuleTests
     public void Approve_requires_more_than_zero_and_at_most_the_sum_insured(decimal amount)
     {
         var claim = UnderReview();
-        Assert.Throws<BusinessRuleException>(() => claim.Approve(Officer, amount, MotorPolicy, Now));
+        Assert.Throws<BusinessRuleException>(() => claim.Approve(Officer, amount, Now));
         Assert.Equal(ClaimStatus.UnderReview, claim.Status);
     }
 
@@ -174,7 +174,7 @@ public class ClaimRuleTests
         {
             case "reserve": claim.SetReserve(actor, 100m, Now); break;
             case "request": claim.RequestInformation(actor, "Question?", Now); break;
-            case "approve": claim.Approve(actor, 100m, MotorPolicy, Now); break;
+            case "approve": claim.Approve(actor, 100m, Now); break;
             case "reject": claim.Reject(actor, "Reason", Now); break;
             default: throw new ArgumentOutOfRangeException(nameof(action));
         }
