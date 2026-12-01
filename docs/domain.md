@@ -11,7 +11,7 @@
 | **InformationRequest** | Officer asks, claimant answers | `id`, `claimId`, `question`, `askedBy`, `askedAt`, `response?`, `respondedAt?`, `status` (`Open` \| `Answered`) |
 | **Notification** _(owned by Worker)_ | Messages to claimants, built from events | `id`, `userId`, `claimId`, `message`, `createdAt`, `read` |
 
-`market` and `currency` are copied from the Policy onto the Claim when it is submitted. A claim keeps them even if the policy changes later.
+`market`, `currency` and `sumInsured` are copied from the Policy onto the Claim when it is submitted. A claim keeps them even if the policy changes later.
 A claim's `type` is always its policy's `product` (a Motor policy gives a Motor claim).
 
 State is stored; ClaimEvent is an audit log written in the same transaction, not an event store.
@@ -43,7 +43,7 @@ reject: allowed from Submitted, UnderReview or AwaitingInformation ──▶ Rej
 | From | Action | To | Who | Rules |
 |---|---|---|---|---|
 | Submitted | `assign` | UnderReview | Officer (to self) | Fails with 409 if another officer has already assigned it |
-| UnderReview / AwaitingInformation | `setReserve` | (unchanged) | Assigned officer | amount ≥ 0. Allowed while awaiting information because reserves get revised as information arrives |
+| UnderReview / AwaitingInformation | `setReserve` | (unchanged) | Assigned officer | 0 ≤ amount ≤ sum insured. Allowed while awaiting information because reserves get revised as information arrives |
 | UnderReview | `requestInformation` | AwaitingInformation | Assigned officer | non-empty question; only one open request at a time |
 | AwaitingInformation | `provideInformation` | UnderReview | Owning claimant | answers the open request |
 | UnderReview | `approve` | Approved | Assigned officer | 0 < amount ≤ policy sum insured |
@@ -58,7 +58,7 @@ The wrong user gets **403** and bad values get **422**. The full mapping is the 
 | Rule | Result if broken |
 |---|---|
 | Caller is a claimant and holds the policy | 403 / 422 (`policyId`) |
-| `estimatedLoss` > 0 (it may exceed the sum insured; approval is capped instead) | 422 |
+| `estimatedLoss` > 0 (it may exceed the sum insured: it's the claimant's view, kept as entered) | 422 |
 | `incidentDate` no later than UTC today + 1 day (claimants in UTC+7/+8 can be a day ahead of UTC) | 422 |
 | `incidentDate` inside the policy's cover period | 422 |
 | `incidentLocation` and `description` present, at most 2000 characters | 422 |
@@ -77,10 +77,18 @@ The wrong user gets **403** and bad values get **422**. The full mapping is the 
 
 | Status | Outstanding amount |
 |---|---|
-| Submitted | `estimatedLoss` (provisional, since no officer has looked at it yet) |
-| UnderReview / AwaitingInformation | `reserveAmount` (starts at `estimatedLoss` until an officer sets a reserve) |
+| Submitted | `min(estimatedLoss, sumInsured)` (provisional, since no officer has looked at it yet) |
+| UnderReview / AwaitingInformation | `reserveAmount` (starts at `min(estimatedLoss, sumInsured)` until an officer sets a reserve) |
 | Approved | `approvedAmount` (agreed but not yet paid) |
 | Settled / Rejected | 0 |
+
+Outstanding liability is never more than the sum insured: it's the most the insurer can actually pay.
+
+### Money
+- Every amount has **at most 2 decimal places**, in every currency (IDR included, for one simple rule). Finer values
+  are refused with 422, not rounded, so the response, the stored claim, the audit text and the Kafka event always agree.
+- Every amount is at most **999,999,999,999.99** (422 above that). The database column is `numeric(18,2)`, so nothing can overflow it.
+- The reserve and the approved amount are capped at the claim's sum insured. The estimated loss is not.
 
 Exposure is reported **per currency** (and broken down by market and claim type). No FX conversion is done,
 because inventing exchange rates would produce a misleading total.
