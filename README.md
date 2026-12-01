@@ -9,6 +9,18 @@ performance and outstanding liability exposure. Both roles use the same Angular 
 > How AI was directed, challenged and overridden is logged in [`AI_JOURNAL.md`](AI_JOURNAL.md).
 > The one-page summary for reviewers is in [`docs/REPORT.md`](docs/REPORT.md).
 
+## Screenshots
+
+| Officer: claim assessment (only valid actions shown) | Manager: team workload, performance and liability per currency |
+|---|---|
+| ![Officer claim assessment](docs/screenshots/05-officer-assessment.png) | ![Manager dashboard](docs/screenshots/06-manager-dashboard.png) |
+| **Officer: work queue** (Unassigned / Mine / All, filters) | **Claimant: notifications** produced by the Kafka worker |
+| ![Officer work queue](docs/screenshots/04-officer-queue.png) | ![Claimant notifications](docs/screenshots/07-claimant-notifications.png) |
+
+| Dev sign-in | Claimant: report an incident | Claimant: claim decision and progress |
+|---|---|---|
+| ![Sign in](docs/screenshots/01-sign-in.png) | ![Report an incident](docs/screenshots/02-claimant-report.png) | ![Claim detail](docs/screenshots/03-claimant-claim-detail.png) |
+
 ## Architecture
 
 ```mermaid
