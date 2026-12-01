@@ -17,6 +17,5 @@ The brief says to prioritise ruthlessly. These are the calls made.
 | Real payments | Settlement records the decision only | Integration with a finance/payment system via events |
 | Fraud checks, coverage rules engine | Domain-heavy | Rules engine fed by `ClaimSubmitted` |
 | Email/SMS delivery | The Worker writes notifications to a table and logs them | Delivery provider behind the same consumer |
-| Dead-letter topic | The Worker logs an unreadable message, commits its offset and skips it, so one bad message cannot block a partition. Temporary failures are retried | A `claims.events.dlq` topic, with alerting and replay |
 | FX conversion for exposure | Made-up rates would mislead | Rates service, reporting currency |
 | Multi-language UI | Time | i18n |
