@@ -197,7 +197,7 @@ Docker state: compose up → Worker → API → `npm install` + `npm start`. The
 explained in the README: a red `fail:` line from EF Core checking for a migrations table that doesn't exist yet, and npm 11's
 `install-scripts` warning. Both are harmless.
 
-## Closing entry — Tue 1 Dec 2026, about 19:55
+## Closing entry — Tue 1 Dec 2026, about 20:10
 
 - **Time:** clock started 18:08. Backend merged by 18:48, tests and security by 19:00, frontend by 19:05, docs and review until submission.
   Roughly: backend about 40 min of build time (parallel agents), frontend about 30 min, reviews and fixes throughout.
