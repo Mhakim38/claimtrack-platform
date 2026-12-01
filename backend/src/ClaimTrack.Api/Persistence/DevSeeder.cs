@@ -52,7 +52,6 @@ public static class DevSeeder
         var danielExpired = new Policy(Ids.DanielMotorThExpired, "POL-TH-M-50001", daniel.Id, ClaimType.Motor, Market.TH, 900_000m,
             today.AddDays(-500), today.AddDays(-135));
         db.Policies.AddRange(aisyahMotor, aisyahProperty, danielMotor, danielProperty, danielExpired);
-        await db.SaveChangesAsync(ct);
 
         var now = DateTimeOffset.UtcNow;
         DateTimeOffset DaysAgo(double days) => now.AddDays(-days);
@@ -104,6 +103,7 @@ public static class DevSeeder
         var c8 = await Submit(aisyah, aisyahProperty, 4, "Bandung, West Java", "Roof tiles blown off in a storm.", 12_000_000m);
         c8.Assign(farid, DaysAgo(3));
 
+        // One SaveChanges = one transaction: the database is either fully seeded or not at all.
         await db.SaveChangesAsync(ct);
     }
 }
