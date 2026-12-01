@@ -46,20 +46,20 @@ service boundaries, the REST vs Kafka split and a time plan.
 - Exposure reported per currency, with no FX conversion
 - Optimistic concurrency for two officers claiming the same claim
 
-**Accepted:** <!-- TODO Hakim: what you kept, in your own words -->
-**Challenged:** <!-- TODO Hakim: anything you questioned and the answer you got -->
-**Overrode:** <!-- TODO Hakim -->
+**Accepted:** the analysis as the plan. I told the AI to proceed with it and asked it to prepare my machine.
+**Challenged:** nothing at this stage. My first challenge came in Entry 3.
+**Overrode:** nothing at this stage.
 
 ## Entry 2 — Tue 1 Dec 2026, 18:00 — Stack + environment setup
 
 **Asked:** Prepare my Mac for a .NET backend, Angular, Kafka and Postgres.
 
-**Decided:** .NET (C#) over Spring Boot. Reason: <!-- TODO Hakim: your reason -->
+**Decided:** .NET (C#) over Spring Boot. I accepted the AI's recommendation (one SDK to install, and the panel would question me on it either way).
 
 **AI did / proposed:**
 - Homebrew's `dotnet-sdk` cask installs .NET 11 (STS) and needs sudo. The AI instead installed
   **.NET 10 (LTS)** user-locally with Microsoft's official `dotnet-install.sh`.
-  Reasoning: LTS is the sensible default for a platform. (Accepted / challenged? <!-- TODO -->)
+  Reasoning: LTS is the sensible default for a platform. Accepted.
 - Angular CLI 21 installed globally. Colima (Docker runtime) raised to 4 CPU / 6 GB because Kafka + Postgres
   were too much for the default 2 GB.
 
@@ -81,7 +81,7 @@ running application, not the source code. The AI misread the brief here.
   through a pull request, after the review and test gate.
 
 **AI proposed:** commit the tests with the code. My other projects keep tests local, but here they are part of
-what's being assessed. (Accepted? <!-- TODO Hakim -->)
+what's being assessed. **My decision:** the backend tests are committed. I chose **not** to commit the two small frontend unit-test files. They stay on my machine, which is my usual rule for tests.
 
 **AI proposed (lead session), accepted:** the domain model, lifecycle, REST/Kafka split and phase plan
 from Entry 1 became the written contract in `docs/` before any agent started coding. That way the agents
@@ -93,8 +93,8 @@ build against the same contract and don't each invent their own.
 question comes to me". About 20 agent questions came in during the first 15 minutes. The lead AI answered the
 routine ones itself when the agreed contract (`docs/`) already implied the answer: error codes, paging shape,
 validation limits, polling intervals. It forwarded the real product calls to me:
-- Can a Manager act on claims, or only view them? Lead AI default: view-only. → Me: <!-- TODO Hakim: ratify/override -->
-- Can a claimant see the reserve amount? Lead AI default: no, and the API doesn't send it at all, rather than just hiding it in the UI. → Me: <!-- TODO Hakim -->
+- Can a Manager act on claims, or only view them? Lead AI default: view-only. → Me: accepted. I didn't override the default when the lead AI raised it.
+- Can a claimant see the reserve amount? Lead AI default: no, and the API doesn't send it at all, rather than just hiding it in the UI. → Me: accepted. I didn't override the default when the lead AI raised it.
 
 **Where the AI overrode the AI:**
 - The events agent planned to notify claimants on every event, *including* reserve changes, with a generic message.
@@ -146,14 +146,22 @@ and one assignment was lost (red). With the token restored, it went green. Run b
 **AI over AI:** the lead AI overrode its own verdict once. It had capped only officer-set reserves at the sum insured,
 and the backend agent pointed out that the *starting* reserve (the claimant's estimate) could still exceed it. That was changed.
 
-**My part:** <!-- TODO Hakim: what you checked yourself (which PRs/files you read), anything you questioned or changed. Your own examples. -->
+**My part (my directives during the build):**
+- Asked for a **second, independent AI team** to judge the builders' work, with the lead AI giving the final verdict (Entry 4).
+- Asked for progress and questions to be sent to my phone, and then for questions to be **batched into one message**
+  with already-answered ones left out, instead of arriving one by one.
+- Asked for the AI team (names, roles, tasks) to be documented in this journal.
+- Set the time box: the clock starts after machine setup (Entry 4), and then brought my own submission deadline forward to 21:00.
+- Decided not to commit the frontend unit-test files, and to keep my commit history as it is.
+- I followed the reviews through the lead AI's summaries of each verdict. The line-by-line code review was done by the review AIs.
 
-## Closing entry — <!-- TODO Hakim: time finished -->
+## Closing entry — Tue 1 Dec 2026, about 19:30
 
 - **Time:** clock started 18:08. Backend merged by 18:48, tests and security by 19:00, frontend by 19:05, docs and review until submission.
   Roughly: backend about 40 min of build time (parallel agents), frontend about 30 min, reviews and fixes throughout.
-- **Where the AI was wrong most often:** <!-- TODO Hakim, e.g. over-claiming in docs/journal, edge cases in input handling, money precision -->
-- **What I would do differently with AI next time:** <!-- TODO Hakim -->
+- **Where the AI was wrong most often (from the reviews):** over-claiming in its own writing (this journal's delegation rule, and the
+  report saying every change went through a PR), input edge cases (malformed input → 500, NUL characters, comma lists) and money precision.
+  Each was caught by a *different* AI session reviewing the work, not by the one that wrote it.
 - **What I would build next:** see `docs/REPORT.md` → "What I would do next".
 
 ---
