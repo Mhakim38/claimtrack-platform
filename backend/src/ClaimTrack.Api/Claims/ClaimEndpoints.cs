@@ -14,32 +14,56 @@ public static class ClaimEndpoints
 
     public static void MapClaimEndpoints(this RouteGroupBuilder api)
     {
-        var claims = api.MapGroup("/claims").WithTags("Claims").RequireAuthorization();
+        var claims = api.MapGroup("/claims").WithTags("Claims").RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         // Shared
-        claims.MapGet("/", ListClaims);
-        claims.MapGet("/{id:guid}", GetClaim);
+        claims.MapGet("/", ListClaims)
+            .Produces<PagedResult<ClaimListItem>>()
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
+        claims.MapGet("/{id:guid}", GetClaim)
+            .Produces<ClaimDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         // Claimant
-        claims.MapPost("/", SubmitClaim).RequireAuthorization(Policies.Claimant);
+        claims.MapPost("/", SubmitClaim).RequireAuthorization(Policies.Claimant)
+            .Produces<SubmitClaimResponse>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
         claims.MapPost("/{id:guid}/information-requests/{requestId:guid}/response", RespondToRequest)
-            .RequireAuthorization(Policies.Claimant);
+            .RequireAuthorization(Policies.Claimant)
+            .ProducesClaimAction();
 
         // Officer (the domain checks that the caller is an officer, and the assigned one where needed)
         var staff = claims.MapGroup("/").RequireAuthorization(Policies.Staff);
         staff.MapPost("/{id:guid}/assign", (Guid id, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
-            ActAsync(id, http, db, (claim, me) => claim.Assign(me, clock.GetUtcNow())));
+            ActAsync(id, http, db, (claim, me) => claim.Assign(me, clock.GetUtcNow())))
+            .ProducesClaimAction();
         staff.MapPut("/{id:guid}/reserve", async (Guid id, AmountRequest body, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
             Required(body.Amount, "amount")
-            ?? await ActAsync(id, http, db, (claim, me) => claim.SetReserve(me, body.Amount!.Value, clock.GetUtcNow())));
+            ?? await ActAsync(id, http, db, (claim, me) => claim.SetReserve(me, body.Amount!.Value, clock.GetUtcNow())))
+            .ProducesClaimAction();
         staff.MapPost("/{id:guid}/information-requests", (Guid id, QuestionRequest body, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
-            ActAsync(id, http, db, (claim, me) => claim.RequestInformation(me, body.Question ?? "", clock.GetUtcNow())));
-        staff.MapPost("/{id:guid}/approve", ApproveClaim);
+            ActAsync(id, http, db, (claim, me) => claim.RequestInformation(me, body.Question ?? "", clock.GetUtcNow())))
+            .ProducesClaimAction();
+        staff.MapPost("/{id:guid}/approve", ApproveClaim).ProducesClaimAction();
         staff.MapPost("/{id:guid}/settle", (Guid id, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
-            ActAsync(id, http, db, (claim, me) => claim.Settle(me, clock.GetUtcNow())));
+            ActAsync(id, http, db, (claim, me) => claim.Settle(me, clock.GetUtcNow())))
+            .ProducesClaimAction();
         staff.MapPost("/{id:guid}/reject", (Guid id, ReasonRequest body, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
-            ActAsync(id, http, db, (claim, me) => claim.Reject(me, body.Reason ?? "", clock.GetUtcNow())));
+            ActAsync(id, http, db, (claim, me) => claim.Reject(me, body.Reason ?? "", clock.GetUtcNow())))
+            .ProducesClaimAction();
     }
+
+    /// <summary>What every state-changing claim endpoint can answer, for the OpenAPI document.</summary>
+    private static RouteHandlerBuilder ProducesClaimAction(this RouteHandlerBuilder builder) => builder
+        .Produces<ClaimDetail>()
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .ProducesProblem(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status409Conflict)
+        .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
     // ---- Reads -----------------------------------------------------------------------------------
 
