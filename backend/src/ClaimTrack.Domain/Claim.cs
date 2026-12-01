@@ -12,6 +12,9 @@ public class Claim
 {
     public const int MaxTextLength = 2000;
 
+    /// <summary>Largest amount accepted; well inside the numeric(18,2) column, so no overflow reaches the database.</summary>
+    public const decimal MaxAmount = 999_999_999_999.99m;
+
     private readonly List<ClaimEvent> _history = [];
     private readonly List<InformationRequest> _informationRequests = [];
     private readonly List<ClaimDomainEvent> _pendingEvents = [];
@@ -64,6 +67,7 @@ public class Claim
             throw new BusinessRuleException("policyId", "The policy does not belong to this claimant.");
         if (estimatedLoss <= 0)
             throw new BusinessRuleException("estimatedLoss", "Estimated loss must be greater than zero.");
+        RequireMoney(estimatedLoss, "estimatedLoss", "Estimated loss");
         // incidentDate is the claimant's LOCAL date, but we only know UTC. In UTC+7/+8 markets "today" can
         // already be tomorrow in UTC terms, so allow up to UTC today + 1 day.
         if (incidentDate > DateOnly.FromDateTime(now.UtcDateTime).AddDays(1))
@@ -119,6 +123,7 @@ public class Claim
         RequireAssignedOfficer(officer);
         if (amount < 0)
             throw new BusinessRuleException("amount", "Reserve cannot be negative.");
+        RequireMoney(amount, "amount", "Reserve");
 
         ReserveAmount = amount;
         Record(ClaimEventTypes.ReserveSet, officer, now, $"Reserve set to {Money(amount)} {Currency}", new ReserveSetData(amount, Currency));
@@ -166,6 +171,7 @@ public class Claim
         RequireAssignedOfficer(officer);
         if (amount <= 0)
             throw new BusinessRuleException("amount", "Approved amount must be greater than zero.");
+        RequireMoney(amount, "amount", "Approved amount");
         if (amount > SumInsured)
             throw new BusinessRuleException("amount", $"Approved amount cannot exceed the sum insured ({Money(SumInsured)} {Currency}).");
 
@@ -255,6 +261,18 @@ public class Claim
 
     /// <summary>Amounts in audit text: thousands separators, no trailing zeros, culture-independent.</summary>
     private static string Money(decimal amount) => amount.ToString("#,0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Every amount is stored with 2 decimals (all currencies, IDR included). Anything finer is refused rather than
+    /// rounded, so the response, the stored claim, the audit text and the Kafka event always show the same number.
+    /// </summary>
+    private static void RequireMoney(decimal amount, string field, string label)
+    {
+        if (decimal.Round(amount, 2) != amount)
+            throw new BusinessRuleException(field, $"{label} can have at most 2 decimal places.");
+        if (amount > MaxAmount)
+            throw new BusinessRuleException(field, $"{label} cannot be more than {Money(MaxAmount)}.");
+    }
 
     private static void RequireText(string? value, string field, string label)
     {

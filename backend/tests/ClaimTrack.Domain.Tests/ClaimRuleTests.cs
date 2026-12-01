@@ -112,6 +112,51 @@ public class ClaimRuleTests
         Assert.Throws<BusinessRuleException>(() => claim.ProvideInformation(Claimant, claim.OpenInformationRequest!.Id, " ", Now));
     }
 
+    // ---- Money: 2 decimals, upper bound (one guard for every amount) ----
+
+    public static TheoryData<decimal> BadPrecision => [0.001m, 99.999m, 1_000.005m];
+
+    [Theory, MemberData(nameof(BadPrecision))]
+    public void Submit_refuses_more_than_two_decimals(decimal loss)
+    {
+        var ex = Assert.Throws<BusinessRuleException>(() => Submit(estimatedLoss: loss));
+        Assert.Equal("estimatedLoss", ex.Field);
+    }
+
+    [Theory, MemberData(nameof(BadPrecision))]
+    public void SetReserve_refuses_more_than_two_decimals(decimal amount)
+    {
+        var claim = UnderReview();
+        var ex = Assert.Throws<BusinessRuleException>(() => claim.SetReserve(Officer, amount, Now));
+        Assert.Equal("amount", ex.Field);
+        Assert.Equal(EstimatedLoss, claim.ReserveAmount);
+    }
+
+    [Theory, MemberData(nameof(BadPrecision))]
+    public void Approve_refuses_more_than_two_decimals(decimal amount)
+    {
+        var claim = UnderReview();
+        Assert.Throws<BusinessRuleException>(() => claim.Approve(Officer, amount, Now));
+        Assert.Null(claim.ApprovedAmount);
+    }
+
+    [Fact]
+    public void Two_decimals_and_trailing_zeros_are_fine()
+    {
+        var claim = UnderReview();
+        claim.SetReserve(Officer, 1_234.50m, Now);
+        claim.Approve(Officer, 1_234.5m, Now);
+        Assert.Equal(1_234.5m, claim.ApprovedAmount);
+    }
+
+    [Fact]
+    public void Submit_refuses_an_amount_above_the_maximum()
+    {
+        Assert.Throws<BusinessRuleException>(() => Submit(estimatedLoss: Claim.MaxAmount + 0.01m));
+        Assert.Throws<BusinessRuleException>(() => Submit(estimatedLoss: 1e17m));
+        Assert.Equal(ClaimStatus.Submitted, Submit(estimatedLoss: Claim.MaxAmount).Status);
+    }
+
     // ---- Information requests ----
 
     [Fact]
