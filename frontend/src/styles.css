@@ -137,7 +137,7 @@ a { color: var(--ct-primary); }
 table { width: 100%; border-collapse: collapse; font-size: var(--ct-text-sm); }
 th, td { padding: var(--ct-space-3); border-bottom: 1px solid var(--ct-border); text-align: left; vertical-align: middle; }
 th { border-bottom: 2px solid var(--ct-ink); white-space: nowrap; }
-tbody tr:last-child td { border-bottom: 0; }
+tbody tr:last-child > * { border-bottom: 0; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---- Page layout --------------------------------------------------------------------------- */

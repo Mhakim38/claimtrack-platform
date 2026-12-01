@@ -12,7 +12,7 @@
   @if (workload.data(); as w) {
     <p class="backlog">
       Unassigned backlog: <strong>{{ w.unassigned }} {{ w.unassigned === 1 ? 'claim' : 'claims' }}</strong>
-      @if (w.oldestUnassignedDays !== null) { <span class="hint">(oldest {{ days(w.oldestUnassignedDays) }})</span> }
+      @if (w.oldestUnassignedDays !== null) { <span class="hint">&nbsp;(oldest {{ days(w.oldestUnassignedDays) }})</span> }
     </p>
     @if (w.officers.length) {
       <div class="table-wrap">
