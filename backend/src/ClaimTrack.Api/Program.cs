@@ -1,10 +1,19 @@
+using ClaimTrack.Api.Notifications;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+// --- Notifications (read side) ---
+builder.Services.AddClaimantNotifications(builder.Configuration);
+// ---------------------------------
+
 var app = builder.Build();
+
+// --- Notifications endpoint ---
+app.MapNotificationEndpoints();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
