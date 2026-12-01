@@ -241,6 +241,34 @@ the reserve; officers see all six markets; reserve and exposure are capped at th
 | 19:07 | Tester agent (browser) | IDR 100.50 shown as "IDR 101". Fix now? | Yes, before submission (PR #7) | `4f2794d` (19:07) |
 | 18:22 | UX reviewer | Desktop-only staff UI if time runs short? | Default yes; not needed in the end | – |
 
+## Appendix B — Everything I asked the lead AI to do or check (chronological)
+
+My own inputs during the session, paraphrased faithfully. Times are approximate. "Phone" means a message sent from my phone.
+
+| ≈ Time | What I asked / told the AI | What it led to |
+|---|---|---|
+| 17:50 | Analyse the brief with the team while I create the repo | Entry 1: analysis and proposed design |
+| 18:00 | Prepare my machine; suggest a repo name; follow my git rules with **no bulk commits**; go with .NET; how should the AI journal work? | Entry 2: toolchain; this journal's format |
+| 18:08 | Here is the repo. It must be **public** so the panel can read it. Plan the whole thing end to end, including testing. Agents must **ask, not decide**. Send every question/TODO to my phone, and tell me when it's ready | Entry 3: repo override, contracts first, team rules |
+| 18:16 | Send me progress on my phone: what's been committed, and what each agent is doing right now | Progress updates at every milestone |
+| 18:17 | Bring in **a second team that judges the first team's work**, with the lead AI giving the final verdict | Entry 4: the review panel; every PR reviewed |
+| 18:54 | Batch questions into **one** message and leave out ones already answered; send me the overall progress | Batched questions (Appendix A) |
+| 18:57 | Put the AI team (names, roles, tasks) in the journal | "The AI team" table |
+| 18:58 | The clock starts after my machine setup | Time box from 18:08 (Entry 4) |
+| 18:59 | (phone) This must be done within 3 hours; send me progress | Deadline set |
+| 19:01 | It must be ready **before 21:00**: I'm replying to their email with the repo and report | Compressed plan; README, `docs/REPORT.md`, email draft |
+| 19:02 | (phone) Don't commit the frontend test files; I won't write the journal placeholders myself; keep my email on commits | Appendix A1 decisions |
+| 19:08 | Add screenshots to the README and the report | Clean screenshot set (the first set showed a bug and test data) |
+| 19:13 | Did you consider: *"the brief is underspecified, decisions are evaluated"* and *"backend first, and how you explain the time allocation"*? | **Gap found:** "How I allocated the time (and why)" added to the report |
+| 19:30 | What do you mean, the journal "goes out under my name"? | Explanation; then I approved adding the authorship line |
+| 19:38 | **Personally re-check** the team's work: frontend–backend integration, API **response bodies, not just status 200**, and docs vs what was built | 76/76 body-level API checks; 10/10 frontend models match the API; docs updated to PRs #1–#8 |
+| 19:40 | Make sure the table pagination is async | Verified server-side async paging in the API and in the browser |
+| 19:50 | What's the team status: are we good to go? | All agents finished; all reviews SHIP |
+| 19:51 | Close the team sessions and save | Sessions closed; notes saved |
+| 19:54 | Did you consider: *"database, caching, testing libraries, API tooling, frontend architecture are your decisions"* and *"a log of what you asked the AI"*? | **Two gaps found:** ADR-003 (including why there's no cache); an "Asked" line in every entry |
+| 19:58 | What did the team ask, and who answered? | Appendix A |
+| 20:00 | Add that as an appendix with times and commits; then add what **I** asked as well | Appendices A and B |
+
 ---
 
 <!--
