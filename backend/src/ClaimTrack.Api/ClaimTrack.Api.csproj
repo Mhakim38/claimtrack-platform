@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="ClaimTrack.Api.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\ClaimTrack.Domain\ClaimTrack.Domain.csproj" />
     <ProjectReference Include="..\ClaimTrack.Contracts\ClaimTrack.Contracts.csproj" />
   </ItemGroup>
