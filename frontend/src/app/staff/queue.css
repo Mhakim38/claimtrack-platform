@@ -1,0 +1,28 @@
+.tabs { display: flex; gap: var(--ct-space-2); border-bottom: 1px solid var(--ct-border); margin-bottom: var(--ct-space-4); }
+.tab { min-height: var(--ct-target); padding: 0 var(--ct-space-4); font: 700 var(--ct-text-md) var(--ct-font-body);
+       background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--ct-muted); cursor: pointer; }
+.tab[aria-pressed="true"] { color: var(--ct-primary); border-bottom-color: var(--ct-primary); }
+
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--ct-space-4); }
+.filters .field { min-width: 160px; }
+.filters .clear { margin-bottom: var(--ct-space-4); }
+
+.queue .act { text-align: right; white-space: nowrap; }
+
+/* 640-1023px: drop the columns that are least needed (market is in the claim number). */
+@media (max-width: 1023.98px) {
+  .queue .wide { display: none; }
+}
+
+/* Below 640px each row becomes a stacked card: label, value. */
+@media (max-width: 639.98px) {
+  .queue thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .queue, .queue tbody, .queue tr, .queue td { display: block; width: 100%; }
+  .queue tr { padding: var(--ct-space-3); border-bottom: 1px solid var(--ct-border); }
+  .queue td { border: 0; padding: var(--ct-space-1) 0; display: flex; justify-content: space-between; gap: var(--ct-space-3); text-align: right; }
+  .queue td.wide { display: flex; }
+  .queue td::before { content: attr(data-label); font-weight: 700; color: var(--ct-muted); text-align: left; }
+  .queue td.act::before { content: none; }
+  .queue td.act .btn { width: 100%; }
+  .filters .field { flex: 1 1 100%; }
+}
