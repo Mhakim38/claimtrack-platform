@@ -1,0 +1,33 @@
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-inner">
+    <span class="wordmark">ClaimTrack</span>
+    <nav class="top-nav" aria-label="Main">
+      @for (link of links(); track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.exact }"
+           ariaCurrentWhenActive="page">{{ link.label }}</a>
+      }
+    </nav>
+    @if (session.user(); as user) {
+      <div class="who">
+        <span><span class="name">{{ user.name }}</span> <span class="hint">({{ user.role }})</span></span>
+        <button type="button" class="btn btn-sm" (click)="switchUser()">Switch user</button>
+      </div>
+    }
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="content">
+    <ng-content />
+  </div>
+</main>
+
+@if (isClaimant()) {
+  <nav class="bottom-nav" aria-label="Main (bottom)">
+    @for (link of links(); track link.path) {
+      <a [routerLink]="link.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: link.exact }"
+         ariaCurrentWhenActive="page">{{ link.label }}</a>
+    }
+  </nav>
+}
