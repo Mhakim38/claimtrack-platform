@@ -23,7 +23,7 @@ The lead session (Yappy) acted as project manager, and I made the final calls on
 | Davai | Tester | Sonnet | API integration tests on a real Postgres, end-to-end QA in the browser |
 | Reza | Security reviewer | Opus | Read-only security gate: isolation, data exposure, input handling, git history scan |
 | **Team Panel**: independent reviewers, read-only, never build | | | |
-| Kenji | Lead judge | Opus | Architecture and brief-fit review, and of this journal |
+| Kenji | Lead judge | Opus | Architecture and brief-fit review, including this journal |
 | Noa | UX judge | Sonnet | Design spec review, then frontend review |
 | Airi | Code judge | Sonnet | Code and test review of every backend branch before merge |
 
@@ -113,11 +113,48 @@ against the brief (like a mock panel), with the lead AI giving the final verdict
   and that the first commits landed minutes apart.
 
 **About the early commit timestamps:** the docs on `main` were drafted by the lead AI between about 18:05 and 18:12, from
-the Entry 1 analysis, and committed as separate logical commits. That's why they're only seconds/minutes apart.
+the Entry 1 analysis (drafting overlapped the end of the setup), and committed as separate logical commits. That's why they're only seconds/minutes apart.
 **Time box (my decision):** the clock starts when the assessment work started, right after my Mac was set up:
 **18:08** (hard cap 23:08). Two things happened before that, and I'm stating them openly rather than hiding them: the
 brief analysis in Entry 1 (about 17:50–17:55) and installing the toolchain in Entry 2 (about 18:00–18:06).
 The reviewer AI suggested counting from 17:50. I count from 18:08, because installing an SDK is not assessment work.
+
+## Entry 5 — Tue 1 Dec 2026, 18:25–19:05 — Build, review and merge (PRs #1–#6)
+
+**What happened (timeline from the PRs):**
+- 18:29 **PR #1** events: docker-compose, outbox publisher, Kafka Worker. Verified with hand-made Kafka messages: duplicates → 1 notification, malformed → skipped.
+- 18:48 **PR #2** backend core: domain, Postgres, REST API, dashboards. Real end-to-end check: submit → Kafka → claimant notification in about 4s.
+  With Kafka stopped, the API kept working and the outbox drained in order once Kafka was back.
+- 18:50 **PR #3** review follow-ups · 19:00 **PR #4** API integration tests · 19:00 **PR #5** security follow-ups · 19:05 **PR #6** Angular frontend.
+
+**Defects the review AIs caught before merge (the builder AIs had missed them):**
+| Caught by | Defect | Fix |
+|---|---|---|
+| Code judge | Approving `0.001` returned 0.001, **stored 0.00** and **published 0.001**: three different numbers | Domain rule: at most 2 decimals (422), plus an upper bound |
+| Code judge | Malformed JSON, huge numbers and NUL characters gave **500** instead of 400/422 | One error mapping + input guards |
+| Code judge | An empty Kafka message (tombstone) would **block its partition forever**, although the docs claimed bad messages are skipped | Treated as unreadable → logged and skipped, + test |
+| Code judge | The outbox ordering, the strongest Kafka claim, had **no automated test** | Publisher tests with a fake store/producer |
+| Architecture judge | No **policy cover period**, so you couldn't check that the policy was in force on the incident date | `inceptionDate`/`expiryDate` + 422 |
+| UX judge | The officer's "Unassigned" queue would have **filled with rejected claims** | Rejecting an unassigned claim assigns it to the rejecting officer; the tab filters on Submitted |
+| UX judge | After a 409, the page could stay stuck in "paused while you edit" | Only visible forms count as editing |
+| Tester | `status=Submitted,UnderReview` was **silently combined** into a wrong filter | Comma lists → 422 |
+| Security reviewer | Staff names left in code comments; a NUL in a Kafka message would be retried forever | Comments reworded; message skipped |
+
+**"Did you see the test fail?"** The race test was checked by removing the version concurrency token: both officers got 200
+and one assignment was lost (red). With the token restored, it went green. Run by the backend agent and recorded in its report.
+
+**AI over AI:** the lead AI overrode its own verdict once. It had capped only officer-set reserves at the sum insured,
+and the backend agent pointed out that the *starting* reserve (the claimant's estimate) could still exceed it. That was changed.
+
+**My part:** <!-- TODO Hakim: what you checked yourself (which PRs/files you read), anything you questioned or changed. Your own examples. -->
+
+## Closing entry — <!-- TODO Hakim: time finished -->
+
+- **Time:** clock started 18:08. Backend merged by 18:48, tests and security by 19:00, frontend by 19:05, docs and review until submission.
+  Roughly: backend about 40 min of build time (parallel agents), frontend about 30 min, reviews and fixes throughout.
+- **Where the AI was wrong most often:** <!-- TODO Hakim, e.g. over-claiming in docs/journal, edge cases in input handling, money precision -->
+- **What I would do differently with AI next time:** <!-- TODO Hakim -->
+- **What I would build next:** see `docs/REPORT.md` → "What I would do next".
 
 ---
 
