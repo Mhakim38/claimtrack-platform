@@ -122,7 +122,7 @@ public class ClaimLifecycleTests
     {
         var claim = UnderReview();
 
-        claim.Approve(Officer, 7_000m, MotorPolicy, Now);
+        claim.Approve(Officer, 7_000m, Now);
 
         Assert.Equal(ClaimStatus.Approved, claim.Status);
         Assert.Equal(7_000m, claim.ApprovedAmount);
@@ -135,7 +135,7 @@ public class ClaimLifecycleTests
     {
         var claim = UnderReview();
 
-        claim.Approve(Officer, MotorPolicy.SumInsured, MotorPolicy, Now);
+        claim.Approve(Officer, MotorPolicy.SumInsured, Now);
 
         Assert.Equal(MotorPolicy.SumInsured, claim.ApprovedAmount);
     }
@@ -206,7 +206,7 @@ public class ClaimLifecycleTests
         claim.SetReserve(Officer, 6_000m, Now);
         var request = claim.RequestInformation(Officer, "Photos?", Now);
         claim.ProvideInformation(Claimant, request.Id, "Sent by email", Now);
-        claim.Approve(Officer, 5_500m, MotorPolicy, Now);
+        claim.Approve(Officer, 5_500m, Now);
         claim.Settle(Officer, Now);
 
         Assert.Equal(7, claim.Version);

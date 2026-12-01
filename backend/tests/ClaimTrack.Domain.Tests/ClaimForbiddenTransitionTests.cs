@@ -31,7 +31,7 @@ public class ClaimForbiddenTransitionTests
 
     [Theory, MemberData(nameof(NotUnderReview))]
     public void Approve_is_only_allowed_under_review(ClaimStatus from) =>
-        AssertRefused(from, c => c.Approve(Officer, 100m, MotorPolicy, Now));
+        AssertRefused(from, c => c.Approve(Officer, 100m, Now));
 
     [Theory, MemberData(nameof(NotApproved))]
     public void Settle_is_only_allowed_when_approved(ClaimStatus from) =>

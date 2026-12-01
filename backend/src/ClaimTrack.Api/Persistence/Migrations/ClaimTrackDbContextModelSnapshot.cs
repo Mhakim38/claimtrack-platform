@@ -159,6 +159,11 @@ namespace ClaimTrack.Api.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("submitted_at");
 
+                    b.Property<decimal>("SumInsured")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("sum_insured");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)

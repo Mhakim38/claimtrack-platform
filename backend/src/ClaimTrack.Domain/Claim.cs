@@ -12,6 +12,9 @@ public class Claim
 {
     public const int MaxTextLength = 2000;
 
+    /// <summary>Largest amount accepted; well inside the numeric(18,2) column, so no overflow reaches the database.</summary>
+    public const decimal MaxAmount = 999_999_999_999.99m;
+
     private readonly List<ClaimEvent> _history = [];
     private readonly List<InformationRequest> _informationRequests = [];
     private readonly List<ClaimDomainEvent> _pendingEvents = [];
@@ -27,6 +30,8 @@ public class Claim
     public DateOnly IncidentDate { get; private set; }
     public string IncidentLocation { get; private set; } = "";
     public string Description { get; private set; } = "";
+    /// <summary>The policy's sum insured when the claim was submitted: the cap for reserve and approval.</summary>
+    public decimal SumInsured { get; private set; }
     public decimal EstimatedLoss { get; private set; }
     public decimal ReserveAmount { get; private set; }
     public decimal? ApprovedAmount { get; private set; }
@@ -62,6 +67,7 @@ public class Claim
             throw new BusinessRuleException("policyId", "The policy does not belong to this claimant.");
         if (estimatedLoss <= 0)
             throw new BusinessRuleException("estimatedLoss", "Estimated loss must be greater than zero.");
+        RequireMoney(estimatedLoss, "estimatedLoss", "Estimated loss");
         // incidentDate is the claimant's LOCAL date, but we only know UTC. In UTC+7/+8 markets "today" can
         // already be tomorrow in UTC terms, so allow up to UTC today + 1 day.
         if (incidentDate > DateOnly.FromDateTime(now.UtcDateTime).AddDays(1))
@@ -82,11 +88,13 @@ public class Claim
             // Copied from the policy so the claim keeps them even if the policy changes later.
             Market = policy.Market,
             Currency = policy.Currency,
+            SumInsured = policy.SumInsured,
             IncidentDate = incidentDate,
             IncidentLocation = incidentLocation.Trim(),
             Description = description.Trim(),
             EstimatedLoss = estimatedLoss,
-            ReserveAmount = estimatedLoss, // until an officer sets a reserve
+            // Until an officer sets one: the estimate, but never more than the policy can pay.
+            ReserveAmount = Math.Min(estimatedLoss, policy.SumInsured),
             Status = ClaimStatus.Submitted,
             SubmittedAt = now,
         };
@@ -116,6 +124,9 @@ public class Claim
         RequireAssignedOfficer(officer);
         if (amount < 0)
             throw new BusinessRuleException("amount", "Reserve cannot be negative.");
+        RequireMoney(amount, "amount", "Reserve");
+        if (amount > SumInsured)
+            throw new BusinessRuleException("amount", $"Reserve cannot exceed the sum insured ({Money(SumInsured)} {Currency}).");
 
         ReserveAmount = amount;
         Record(ClaimEventTypes.ReserveSet, officer, now, $"Reserve set to {Money(amount)} {Currency}", new ReserveSetData(amount, Currency));
@@ -156,17 +167,16 @@ public class Claim
             new InformationProvidedData(request.Id));
     }
 
-    public void Approve(User officer, decimal amount, Policy policy, DateTimeOffset now)
+    public void Approve(User officer, decimal amount, DateTimeOffset now)
     {
         RequireStaffActor(officer);
         RequireStatus("approve", ClaimStatus.UnderReview);
         RequireAssignedOfficer(officer);
-        if (policy.Id != PolicyId)
-            throw new ArgumentException("Policy does not match the claim.", nameof(policy));
         if (amount <= 0)
             throw new BusinessRuleException("amount", "Approved amount must be greater than zero.");
-        if (amount > policy.SumInsured)
-            throw new BusinessRuleException("amount", $"Approved amount cannot exceed the sum insured ({Money(policy.SumInsured)} {Currency}).");
+        RequireMoney(amount, "amount", "Approved amount");
+        if (amount > SumInsured)
+            throw new BusinessRuleException("amount", $"Approved amount cannot exceed the sum insured ({Money(SumInsured)} {Currency}).");
 
         ApprovedAmount = amount;
         Status = ClaimStatus.Approved;
@@ -202,10 +212,13 @@ public class Claim
         Record(ClaimEventTypes.ClaimRejected, officer, now, $"Rejected: {RejectionReason}", new ClaimRejectedData(RejectionReason));
     }
 
-    /// <summary>What the insurer may still have to pay on this claim (docs/domain.md, "Liability exposure").</summary>
+    /// <summary>
+    /// What the insurer may still have to pay on this claim (docs/domain.md, "Liability exposure").
+    /// Never more than the sum insured: the estimate is the claimant's view, exposure is the maximum payable.
+    /// </summary>
     public decimal OutstandingLiability() => Status switch
     {
-        ClaimStatus.Submitted => EstimatedLoss,
+        ClaimStatus.Submitted => Math.Min(EstimatedLoss, SumInsured),
         ClaimStatus.UnderReview or ClaimStatus.AwaitingInformation => ReserveAmount,
         ClaimStatus.Approved => ApprovedAmount ?? 0,
         _ => 0,
@@ -252,8 +265,20 @@ public class Claim
             throw new NotAllowedException("Only the officer assigned to this claim can do this.");
     }
 
-    /// <summary>Amounts in audit text: thousands separators, no trailing zeros, culture-independent.</summary>
-    private static string Money(decimal amount) => amount.ToString("#,0.##", System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>Amounts in audit text: thousands separators, always 2 decimals, culture-independent.</summary>
+    private static string Money(decimal amount) => amount.ToString("#,0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Every amount is stored with 2 decimals (all currencies, IDR included). Anything finer is refused rather than
+    /// rounded, so the response, the stored claim, the audit text and the Kafka event always show the same number.
+    /// </summary>
+    private static void RequireMoney(decimal amount, string field, string label)
+    {
+        if (decimal.Round(amount, 2) != amount)
+            throw new BusinessRuleException(field, $"{label} can have at most 2 decimal places.");
+        if (amount > MaxAmount)
+            throw new BusinessRuleException(field, $"{label} cannot be more than {Money(MaxAmount)}.");
+    }
 
     private static void RequireText(string? value, string field, string label)
     {
@@ -261,5 +286,8 @@ public class Claim
             throw new BusinessRuleException(field, $"{label} is required.");
         if (value.Length > MaxTextLength)
             throw new BusinessRuleException(field, $"{label} must be at most {MaxTextLength} characters.");
+        // Postgres text can't hold NUL characters; refuse them here instead of failing at save time.
+        if (value.Contains('\0'))
+            throw new BusinessRuleException(field, $"{label} contains an invalid character.");
     }
 }

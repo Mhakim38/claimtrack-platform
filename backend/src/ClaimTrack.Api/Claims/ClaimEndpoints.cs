@@ -10,35 +10,60 @@ public static class ClaimEndpoints
 {
     private const int DefaultPageSize = 20;
     private const int MaxPageSize = 100;
+    private const int MaxPage = 10_000; // keeps (page - 1) * pageSize far from int overflow
 
     public static void MapClaimEndpoints(this RouteGroupBuilder api)
     {
-        var claims = api.MapGroup("/claims").WithTags("Claims").RequireAuthorization();
+        var claims = api.MapGroup("/claims").WithTags("Claims").RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         // Shared
-        claims.MapGet("/", ListClaims);
-        claims.MapGet("/{id:guid}", GetClaim);
+        claims.MapGet("/", ListClaims)
+            .Produces<PagedResult<ClaimListItem>>()
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
+        claims.MapGet("/{id:guid}", GetClaim)
+            .Produces<ClaimDetail>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         // Claimant
-        claims.MapPost("/", SubmitClaim).RequireAuthorization(Policies.Claimant);
+        claims.MapPost("/", SubmitClaim).RequireAuthorization(Policies.Claimant)
+            .Produces<SubmitClaimResponse>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
         claims.MapPost("/{id:guid}/information-requests/{requestId:guid}/response", RespondToRequest)
-            .RequireAuthorization(Policies.Claimant);
+            .RequireAuthorization(Policies.Claimant)
+            .ProducesClaimAction();
 
         // Officer (the domain checks that the caller is an officer, and the assigned one where needed)
         var staff = claims.MapGroup("/").RequireAuthorization(Policies.Staff);
         staff.MapPost("/{id:guid}/assign", (Guid id, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
-            ActAsync(id, http, db, (claim, me) => claim.Assign(me, clock.GetUtcNow())));
+            ActAsync(id, http, db, (claim, me) => claim.Assign(me, clock.GetUtcNow())))
+            .ProducesClaimAction();
         staff.MapPut("/{id:guid}/reserve", async (Guid id, AmountRequest body, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
             Required(body.Amount, "amount")
-            ?? await ActAsync(id, http, db, (claim, me) => claim.SetReserve(me, body.Amount!.Value, clock.GetUtcNow())));
+            ?? await ActAsync(id, http, db, (claim, me) => claim.SetReserve(me, body.Amount!.Value, clock.GetUtcNow())))
+            .ProducesClaimAction();
         staff.MapPost("/{id:guid}/information-requests", (Guid id, QuestionRequest body, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
-            ActAsync(id, http, db, (claim, me) => claim.RequestInformation(me, body.Question ?? "", clock.GetUtcNow())));
-        staff.MapPost("/{id:guid}/approve", ApproveClaim);
+            ActAsync(id, http, db, (claim, me) => claim.RequestInformation(me, body.Question ?? "", clock.GetUtcNow())))
+            .ProducesClaimAction();
+        staff.MapPost("/{id:guid}/approve", ApproveClaim).ProducesClaimAction();
         staff.MapPost("/{id:guid}/settle", (Guid id, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
-            ActAsync(id, http, db, (claim, me) => claim.Settle(me, clock.GetUtcNow())));
+            ActAsync(id, http, db, (claim, me) => claim.Settle(me, clock.GetUtcNow())))
+            .ProducesClaimAction();
         staff.MapPost("/{id:guid}/reject", (Guid id, ReasonRequest body, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
-            ActAsync(id, http, db, (claim, me) => claim.Reject(me, body.Reason ?? "", clock.GetUtcNow())));
+            ActAsync(id, http, db, (claim, me) => claim.Reject(me, body.Reason ?? "", clock.GetUtcNow())))
+            .ProducesClaimAction();
     }
+
+    /// <summary>What every state-changing claim endpoint can answer, for the OpenAPI document.</summary>
+    private static RouteHandlerBuilder ProducesClaimAction(this RouteHandlerBuilder builder) => builder
+        .Produces<ClaimDetail>()
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .ProducesProblem(StatusCodes.Status403Forbidden)
+        .ProducesProblem(StatusCodes.Status404NotFound)
+        .ProducesProblem(StatusCodes.Status409Conflict)
+        .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
 
     // ---- Reads -----------------------------------------------------------------------------------
 
@@ -56,17 +81,17 @@ public static class ClaimEndpoints
 
         if (status is not null)
         {
-            if (Enum.TryParse<ClaimStatus>(status, true, out var s)) query = query.Where(c => c.Status == s);
+            if (TryParseName<ClaimStatus>(status, out var s)) query = query.Where(c => c.Status == s);
             else errors["status"] = [$"Unknown status '{status}'."];
         }
         if (market is not null)
         {
-            if (Enum.TryParse<Market>(market, true, out var m)) query = query.Where(c => c.Market == m);
+            if (TryParseName<Market>(market, out var m)) query = query.Where(c => c.Market == m);
             else errors["market"] = [$"Unknown market '{market}'."];
         }
         if (type is not null)
         {
-            if (Enum.TryParse<ClaimType>(type, true, out var t)) query = query.Where(c => c.Type == t);
+            if (TryParseName<ClaimType>(type, out var t)) query = query.Where(c => c.Type == t);
             else errors["type"] = [$"Unknown type '{type}'."];
         }
         // The assignment filter is for the staff queue; a claimant's list ignores it.
@@ -80,7 +105,7 @@ public static class ClaimEndpoints
         var size = pageSize ?? DefaultPageSize;
         var number = page ?? 1;
         if (size is < 1 or > MaxPageSize) errors["pageSize"] = [$"Must be between 1 and {MaxPageSize}."];
-        if (number < 1) errors["page"] = ["Must be 1 or more."];
+        if (number is < 1 or > MaxPage) errors["page"] = [$"Must be between 1 and {MaxPage}."];
         if (errors.Count > 0)
             return Results.ValidationProblem(errors, statusCode: StatusCodes.Status422UnprocessableEntity);
 
@@ -142,16 +167,9 @@ public static class ClaimEndpoints
 
     // ---- Officer writes ----------------------------------------------------------------------------
 
-    private static async Task<IResult> ApproveClaim(Guid id, AmountRequest body, HttpContext http, ClaimTrackDbContext db, TimeProvider clock)
-    {
-        if (Required(body.Amount, "amount") is { } missing)
-            return missing;
-        var policyId = await db.Claims.Where(c => c.Id == id).Select(c => (Guid?)c.PolicyId).FirstOrDefaultAsync(http.RequestAborted);
-        if (policyId is null)
-            return ClaimNotFound();
-        var policy = await db.Policies.AsNoTracking().SingleAsync(p => p.Id == policyId, http.RequestAborted);
-        return await ActAsync(id, http, db, (claim, me) => claim.Approve(me, body.Amount!.Value, policy, clock.GetUtcNow()));
-    }
+    private static async Task<IResult> ApproveClaim(Guid id, AmountRequest body, HttpContext http, ClaimTrackDbContext db, TimeProvider clock) =>
+        Required(body.Amount, "amount")
+        ?? await ActAsync(id, http, db, (claim, me) => claim.Approve(me, body.Amount!.Value, clock.GetUtcNow()));
 
     // ---- Shared plumbing ---------------------------------------------------------------------------
 
@@ -221,7 +239,7 @@ public static class ClaimEndpoints
             claim.IncidentDate, claim.IncidentLocation, claim.Description,
             claim.EstimatedLoss, isClaimant ? null : claim.ReserveAmount, claim.ApprovedAmount, claim.SettledAmount, claim.RejectionReason,
             claim.SubmittedAt, claim.UpdatedAt, claim.Version,
-            policy.Id, policy.PolicyNumber, policy.Product, policy.SumInsured,
+            policy.Id, policy.PolicyNumber, policy.Product, claim.SumInsured,
             claim.ClaimantId, names[claim.ClaimantId],
             claim.AssignedOfficerId, claim.AssignedOfficerId is { } id ? names.GetValueOrDefault(id) : null,
             requests, history);
@@ -229,6 +247,10 @@ public static class ClaimEndpoints
         http.Response.Headers.ETag = $"\"{claim.Version}\"";
         return Results.Ok(detail);
     }
+
+    /// <summary>Enum by name only (case-insensitive). Enum.TryParse alone would also accept numbers like "99".</summary>
+    private static bool TryParseName<TEnum>(string value, out TEnum result) where TEnum : struct, Enum =>
+        Enum.TryParse(value, true, out result) && Enum.IsDefined(result) && !int.TryParse(value, out _);
 
     private static IResult? Required<T>(T? value, string field) where T : struct =>
         value is null

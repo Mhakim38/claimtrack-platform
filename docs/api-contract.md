@@ -9,14 +9,20 @@ Base path: `/api/v1`. JSON throughout. Errors use RFC 7807 `application/problem+
 
 There is no real identity provider in scope. The caller identifies itself with the header **`X-User-Id: <guid>`**,
 using one of the seeded users. The frontend has a "sign in as…" picker.
-**This is a deliberate scope cut, not a security design.** See `docs/scope.md`.
+**This is a deliberate scope cut, not a security design.** See `docs/scope.md`. The Api refuses to start in any
+environment other than Development while this identity is in place.
 
 ## Errors
 
-Every error is `application/problem+json`. One table for the whole API:
+Every error is `application/problem+json`. One table for the whole API.
+
+Order of checks: the **request shape** is checked first (unreadable request → 400, a required field missing → 422),
+then identity and role (401/403), then the claim (404), then the domain rules in the order
+role → status → assigned officer → values. So `{}` sent to `/approve` is a 422 for anyone who passes the role check.
 
 | Status | When |
 |---|---|
+| 400 | The request can't be read: malformed JSON, a value of the wrong type (`"amount": "abc"`, `pageSize=abc`, an invalid date), or a missing body |
 | 401 | `X-User-Id` missing, not a GUID, or not a known user |
 | 403 | Wrong role for the endpoint (e.g. a claimant calling an officer action, a manager trying to act), or an officer who isn't the claim's assigned officer |
 | 404 | The claim doesn't exist, **or it belongs to another claimant**. This applies to reads AND writes, so ids can't be probed |

@@ -39,7 +39,7 @@ internal static class ClaimFixture
     public static Claim Approved()
     {
         var claim = UnderReview();
-        claim.Approve(Officer, 7_500m, MotorPolicy, Now);
+        claim.Approve(Officer, 7_500m, Now);
         return claim;
     }
 

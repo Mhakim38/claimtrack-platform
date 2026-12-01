@@ -65,6 +65,31 @@ public class ClaimRuleTests
         Assert.Throws<BusinessRuleException>(() => Submit(description: new string('x', Claim.MaxTextLength + 1)));
 
     [Fact]
+    public void Submit_refuses_a_NUL_character_in_text()
+    {
+        var ex = Assert.Throws<BusinessRuleException>(() => Submit(description: "Broken\0glass"));
+        Assert.Equal("description", ex.Field);
+    }
+
+    [Fact]
+    public void Officer_and_claimant_text_refuses_NUL_and_overlong_values()
+    {
+        var tooLong = new string('x', Claim.MaxTextLength + 1);
+        Assert.Throws<BusinessRuleException>(() => UnderReview().RequestInformation(Officer, "Why\0?", Now));
+        Assert.Throws<BusinessRuleException>(() => UnderReview().RequestInformation(Officer, tooLong, Now));
+        Assert.Throws<BusinessRuleException>(() => UnderReview().Reject(Officer, tooLong, Now));
+        var claim = AwaitingInformation();
+        Assert.Throws<BusinessRuleException>(() => claim.ProvideInformation(Claimant, claim.OpenInformationRequest!.Id, tooLong, Now));
+    }
+
+    [Fact]
+    public void Managers_and_claimants_cannot_settle()
+    {
+        Assert.Throws<NotAllowedException>(() => Approved().Settle(Manager, Now));
+        Assert.Throws<NotAllowedException>(() => Approved().Settle(Claimant, Now));
+    }
+
+    [Fact]
     public void Submit_requires_the_claimant_to_hold_the_policy() =>
         Assert.Throws<BusinessRuleException>(() => Submit(claimant: OtherClaimant));
 
@@ -89,7 +114,7 @@ public class ClaimRuleTests
     public void Approve_requires_more_than_zero_and_at_most_the_sum_insured(decimal amount)
     {
         var claim = UnderReview();
-        Assert.Throws<BusinessRuleException>(() => claim.Approve(Officer, amount, MotorPolicy, Now));
+        Assert.Throws<BusinessRuleException>(() => claim.Approve(Officer, amount, Now));
         Assert.Equal(ClaimStatus.UnderReview, claim.Status);
     }
 
@@ -110,6 +135,78 @@ public class ClaimRuleTests
     {
         var claim = AwaitingInformation();
         Assert.Throws<BusinessRuleException>(() => claim.ProvideInformation(Claimant, claim.OpenInformationRequest!.Id, " ", Now));
+    }
+
+    // ---- Money: 2 decimals, upper bound (one guard for every amount) ----
+
+    public static TheoryData<decimal> BadPrecision => [0.001m, 99.999m, 1_000.005m];
+
+    [Theory, MemberData(nameof(BadPrecision))]
+    public void Submit_refuses_more_than_two_decimals(decimal loss)
+    {
+        var ex = Assert.Throws<BusinessRuleException>(() => Submit(estimatedLoss: loss));
+        Assert.Equal("estimatedLoss", ex.Field);
+    }
+
+    [Theory, MemberData(nameof(BadPrecision))]
+    public void SetReserve_refuses_more_than_two_decimals(decimal amount)
+    {
+        var claim = UnderReview();
+        var ex = Assert.Throws<BusinessRuleException>(() => claim.SetReserve(Officer, amount, Now));
+        Assert.Equal("amount", ex.Field);
+        Assert.Equal(EstimatedLoss, claim.ReserveAmount);
+    }
+
+    [Theory, MemberData(nameof(BadPrecision))]
+    public void Approve_refuses_more_than_two_decimals(decimal amount)
+    {
+        var claim = UnderReview();
+        Assert.Throws<BusinessRuleException>(() => claim.Approve(Officer, amount, Now));
+        Assert.Null(claim.ApprovedAmount);
+    }
+
+    [Fact]
+    public void Two_decimals_and_trailing_zeros_are_fine()
+    {
+        var claim = UnderReview();
+        claim.SetReserve(Officer, 1_234.50m, Now);
+        claim.Approve(Officer, 1_234.5m, Now);
+        Assert.Equal(1_234.5m, claim.ApprovedAmount);
+        Assert.Equal("Approved for 1,234.50 MYR", claim.History[^1].Detail);
+    }
+
+    [Fact]
+    public void Submit_refuses_an_amount_above_the_maximum()
+    {
+        Assert.Throws<BusinessRuleException>(() => Submit(estimatedLoss: Claim.MaxAmount + 0.01m));
+        Assert.Throws<BusinessRuleException>(() => Submit(estimatedLoss: 1e17m));
+        Assert.Equal(ClaimStatus.Submitted, Submit(estimatedLoss: Claim.MaxAmount).Status);
+    }
+
+    // ---- Caps at the sum insured (50,000 on the fixture policy) ----
+
+    [Fact]
+    public void SetReserve_cannot_exceed_the_sum_insured()
+    {
+        var claim = UnderReview();
+        var ex = Assert.Throws<BusinessRuleException>(() => claim.SetReserve(Officer, MotorPolicy.SumInsured + 0.01m, Now));
+        Assert.Equal("amount", ex.Field);
+    }
+
+    [Fact]
+    public void SetReserve_allows_exactly_the_sum_insured()
+    {
+        var claim = UnderReview();
+        claim.SetReserve(Officer, MotorPolicy.SumInsured, Now);
+        Assert.Equal(MotorPolicy.SumInsured, claim.ReserveAmount);
+    }
+
+    [Fact]
+    public void An_estimate_above_the_sum_insured_is_kept_but_the_starting_reserve_is_capped()
+    {
+        var claim = Submit(estimatedLoss: 80_000m);
+        Assert.Equal(80_000m, claim.EstimatedLoss);
+        Assert.Equal(MotorPolicy.SumInsured, claim.ReserveAmount);
     }
 
     // ---- Information requests ----
@@ -174,7 +271,7 @@ public class ClaimRuleTests
         {
             case "reserve": claim.SetReserve(actor, 100m, Now); break;
             case "request": claim.RequestInformation(actor, "Question?", Now); break;
-            case "approve": claim.Approve(actor, 100m, MotorPolicy, Now); break;
+            case "approve": claim.Approve(actor, 100m, Now); break;
             case "reject": claim.Reject(actor, "Reason", Now); break;
             default: throw new ArgumentOutOfRangeException(nameof(action));
         }

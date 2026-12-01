@@ -28,6 +28,13 @@ public class ApiExceptionHandler(IProblemDetailsService problemDetails) : IExcep
                 Status = 409, Title = "Concurrency conflict",
                 Detail = "The claim was changed by someone else. Reload it and try again.",
             },
+            // The request itself can't be read: malformed JSON, a wrong type ("amount":"abc"), a missing body,
+            // an unparsable route/query value. Thrown by minimal API binding.
+            BadHttpRequestException e => new ProblemDetails
+            {
+                Status = e.StatusCode, Title = "Bad request",
+                Detail = "The request could not be read. Check the JSON body and parameter types.",
+            },
             _ => null,
         };
         if (problem is null)
