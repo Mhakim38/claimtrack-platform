@@ -106,7 +106,7 @@ a { color: var(--ct-primary); }
 .field-error { color: var(--ct-danger); font-size: var(--ct-text-sm); margin: 0; }
 .hint { color: var(--ct-muted); font-size: var(--ct-text-sm); margin: 0; }
 .money-input { display: flex; align-items: stretch; }
-.money-input span { display: flex; align-items: center; padding: 0 var(--ct-space-3); font-weight: 700;
+.money-input span { display: flex; flex-shrink: 0; white-space: nowrap; align-items: center; padding: 0 var(--ct-space-3); font-weight: 700;
                     border: 1px solid var(--ct-border-strong); border-right: 0; background: var(--ct-bg);
                     border-radius: var(--ct-radius) 0 0 var(--ct-radius); }
 .money-input input { border-radius: 0 var(--ct-radius) var(--ct-radius) 0; }

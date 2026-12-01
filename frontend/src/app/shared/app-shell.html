@@ -10,7 +10,7 @@
     </nav>
     @if (session.user(); as user) {
       <div class="who">
-        <span><span class="name">{{ user.name }}</span> <span class="hint">({{ user.role }})</span></span>
+        <span><span class="name">{{ user.name }}</span><span class="hint">&nbsp;({{ user.role }})</span></span>
         <button type="button" class="btn btn-sm" (click)="switchUser()">Switch user</button>
       </div>
     }
