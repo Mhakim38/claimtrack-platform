@@ -99,9 +99,9 @@ public class Claim
     {
         RequireStaffActor(officer);
         if (Status != ClaimStatus.Submitted)
-            throw new InvalidTransitionException(AssignedOfficerId is null
-                ? $"A claim in status {Status} cannot be assigned."
-                : "This claim has already been assigned to an officer.");
+            throw new InvalidTransitionException(Status is ClaimStatus.UnderReview or ClaimStatus.AwaitingInformation
+                ? "This claim has already been assigned to an officer."
+                : $"A claim in status {Status} cannot be assigned.");
 
         AssignedOfficerId = officer.Id;
         Status = ClaimStatus.UnderReview;
