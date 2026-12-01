@@ -3,7 +3,7 @@
 **Candidate:** Hakim · **Role:** Young Graduate Program (Full-stack Developer) · **Submitted:** Tue 1 Dec 2026
 
 ## What I built
-A working claims platform that runs locally with one `docker compose up` and three `dotnet`/`npm` commands (see the README).
+A working claims platform that runs locally: `docker compose up`, then the Worker, the API and the Angular app (step by step in the README).
 
 - **Backend first, as the brief asks.** A .NET 10 API that owns the claim lifecycle as a tested domain model, with Postgres
   persistence, optimistic concurrency and a **transactional outbox** that publishes every claim change to **Kafka**.
