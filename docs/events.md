@@ -45,6 +45,10 @@ Every message value is JSON:
 - **Transactional outbox:** the Api writes the event to an `outbox_messages` table in the **same database
   transaction** as the claim change. A background publisher sends unsent rows to Kafka and marks them sent.
   This avoids "the DB saved but Kafka publish failed" (or the reverse).
+- The publisher sends rows in `occurredAt` order and **stops the batch at the first failure**, so a later
+  event of a claim is never published ahead of an earlier one.
+- Because that order is global, a row that **permanently** fails to publish blocks **all claims'** events behind it.
+  Next step: block only the affected claim, then add an attempt limit and a dead-letter topic.
 - That gives **at-least-once** delivery. The Worker is **idempotent**: it records each processed `eventId`
   and skips duplicates.
 - The Worker commits Kafka offsets only **after** it has handled the message.
