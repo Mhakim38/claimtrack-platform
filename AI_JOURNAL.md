@@ -191,6 +191,56 @@ all 10 frontend models matching the live API, and paging verified in the browser
   Each was caught by a *different* AI session reviewing the work, not by the one that wrote it.
 - **What I would build next:** see `docs/REPORT.md` → "What I would do next".
 
+## Appendix A — Every question the AI team raised, and who answered it
+
+Builder and reviewer agents were told to **ask instead of deciding**. They logged 27 questions. The lead AI answered the ones the
+agreed docs already covered, and product calls came to me. "Answered" times are approximate (±2 min); commit times are from git.
+
+### A1. My own decisions
+| About | Question | My decision | Where it shows |
+|---|---|---|---|
+| 18:10 | Make the repo private (the AI's suggestion)? | **Public**, because the panel must read it. *My override of the AI* | Entry 3 |
+| 18:58 | When does the time box start? | **18:08**, after machine setup | `4e10d9e` (18:56) |
+| 19:01 | Submission deadline? | Ready to send by **21:00** | Entry 5 |
+| 19:02 | Commit the two frontend unit-test files? | **No**, they stay local | `3a7086d` (19:06) |
+| 19:02 | Write the journal placeholders myself? | **No**: the AI fills them only with what I actually said and did | `e1f393f` (19:06) |
+| 19:02 | Hide my email address on commits? | **No** change | – |
+| 19:35 | State that the AI drafted this journal? | **Yes** | `0476b7e` (19:35) |
+
+Defaults the lead AI set and sent to me, which I accepted without overriding: managers are view-only; claimants never see
+the reserve; officers see all six markets; reserve and exposure are capped at the sum insured; 2 decimals for every currency.
+
+### A2. Questions answered by the lead AI
+| Answered | Asked by | Question | Answer | Commit (time) |
+|---|---|---|---|---|
+| 18:16 | Backend agent | How do error codes split? | 409 wrong status / race / stale version · 422 bad values · 403 wrong role or not the assigned officer | `1c3b28c` (18:28), `775f3ef` (18:29) |
+| 18:16 | Backend agent | Can managers act on claims? | View-only (product call, sent to me; default kept) | `dd75f0a` (18:18) |
+| 18:16 | Backend agent | Validation for submitting a claim? | Own policy, loss > 0, date not in the future, required text ≤ 2000 chars | `d296549` (18:28) |
+| 18:16 | Backend agent | List response shape? | One paged shape for every role: `{items, page, pageSize, totalCount}` | `d296549` (18:28) |
+| 18:16 | Backend agent | If-Match / ETag format? | Accept `3` or `"3"`; return `ETag` and `version` | `d296549` (18:28) |
+| 18:16 | Messaging agent | Publisher behind a small `IOutboxStore`; connection string key? | Yes; `ConnectionStrings:ClaimTrack` for Api and Worker | `a27d0fe` (18:16) |
+| 18:16 | Messaging agent | Add Kafka/EF packages to the Api project? | Yes, in their own commit | `4f41508` (18:16) |
+| 18:16 | Messaging agent | Notifications response shape? | `[{id, claimId, message, createdAt, read}]`, newest first, max 50 | `c2252d8` (18:19), `8064710` (18:33) |
+| 18:18 | Designer agent | Can a claimant see the reserve? | **No**: the API doesn't send it at all, rather than the UI hiding it (product call, sent to me; default kept) | `d296549` (18:28) |
+| 18:18 | Designer agent | Unread badge on notifications? | No: a plain list (no mark-as-read API) | `eb17afe` (18:39) |
+| 18:18 | Designer agent | Extra fields the screens need (names, sum insured…)? | Approved and passed to the backend agent | `0b4dc41`, `d296549` (18:28) |
+| 18:18 | Designer agent | Form validation limits? | Same rules as the API | `1a5d7d6` (18:39) |
+| 18:18 | Designer agent | Can managers act? | Same as above: view-only | `dd75f0a` (18:18) |
+| 18:18 | Designer agent | Polling intervals? | 10 s claims/queue/notifications, 30 s dashboard, paused when the tab is hidden | `a55d59c` (18:39) |
+| 18:19 | Messaging agent | Notify claimants about reserve changes? | **No notification at all.** *The lead AI overrode the agent*, who had chosen a generic message | `c79b29d` (18:18) |
+| 18:19 | Messaging agent | What to do with an unreadable Kafka message? | Log, commit and skip; a dead-letter topic is the production step | `68a8113` (18:17), `87d4a11` (18:18) |
+| 18:23 | Designer agent | How to show money in history text? | As the API sends it | – |
+| 18:26 | Code reviewer | Add publisher tests before the frontend? | Yes, backend first | `bd79481` (18:27) |
+| 18:35 | Frontend agent | Where to keep the dev sign-in? | sessionStorage, so a claimant tab and an officer tab can run side by side | `57ce3af` (18:37) |
+| 18:35 | Frontend agent | Source of the unassigned backlog count? | The workload endpoint (one call) | `534701f` (18:43) |
+| 18:35 | Frontend agent | Show "Set reserve" while awaiting information? | Yes, matching what the API allows | `82e5313` (18:42) |
+| 18:40 | Code reviewer | Malformed request: 400 or 422? | 400 for unreadable requests, 422 for bad values | `d1eec52` (18:42) |
+| 18:41 | Backend agent | Cap the *starting* reserve at the sum insured too? | Yes. *The agent caught a gap in the lead AI's own ruling* | `bc7cdcd` (18:41) |
+| 18:43 | Tester agent | An open information request stays on a rejected claim. Intended? | Keep the model; show the answer box only while awaiting information; add a test | `66a0fe7`, `7d03ecd` (18:43) |
+| 18:49 | Tester agent | `status=Submitted,UnderReview` is silently combined. Refuse? | Yes, 422 | `b511770`, `4d3e9de` (18:49) |
+| 19:07 | Tester agent (browser) | IDR 100.50 shown as "IDR 101". Fix now? | Yes, before submission (PR #7) | `4f2794d` (19:07) |
+| 18:22 | UX reviewer | Desktop-only staff UI if time runs short? | Default yes; not needed in the end | – |
+
 ---
 
 <!--
