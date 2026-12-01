@@ -1,0 +1,76 @@
+# AI Working Journal
+
+Running log of how I used AI on this assessment: what I asked, what I accepted,
+what I challenged, what I overrode, and why. Not polished on purpose.
+
+**Tools:** Claude Code (Claude Opus 5.5) in the terminal, set up as a personal assistant persona I call "Yappy".
+**Rule I set myself:** I review every line before it is committed. If I can't explain it, it doesn't go in.
+
+---
+
+## Entry 1 — Tue 1 Dec 2026, 17:50 — Brief analysis (before the clock)
+
+**Asked:** Read the brief and analyse it: what's being assessed, a proposed domain model,
+service boundaries, the REST vs Kafka split and a time plan.
+
+**AI proposed:**
+- Entities: User(role), Policy, Claim, ClaimEvent (audit), InfoRequest
+- Claim lifecycle: SUBMITTED → UNDER_REVIEW ⇄ AWAITING_INFO → APPROVED → SETTLED | REJECTED
+- A modular monolith Claims API, plus one Kafka consumer for notifications and an exposure/workload projection
+- REST for commands that need an immediate answer (submit, officer actions, reads). Kafka for domain events.
+- Exposure reported per currency, with no FX conversion
+- Optimistic concurrency for two officers claiming the same claim
+
+**Accepted:** <!-- TODO Hakim: what you kept, in your own words -->
+**Challenged:** <!-- TODO Hakim: anything you questioned and the answer you got -->
+**Overrode:** <!-- TODO Hakim -->
+
+## Entry 2 — Tue 1 Dec 2026, 18:00 — Stack + environment setup
+
+**Asked:** Prepare my Mac for a .NET backend, Angular, Kafka and Postgres.
+
+**Decided:** .NET (C#) over Spring Boot. Reason: <!-- TODO Hakim: your reason -->
+
+**AI did / proposed:**
+- Homebrew's `dotnet-sdk` cask installs .NET 11 (STS) and needs sudo. The AI instead installed
+  **.NET 10 (LTS)** user-locally with Microsoft's official `dotnet-install.sh`.
+  Reasoning: LTS is the sensible default for a platform. (Accepted / challenged? <!-- TODO -->)
+- Angular CLI 21 installed globally. Colima (Docker runtime) raised to 4 CPU / 6 GB because Kafka + Postgres
+  were too much for the default 2 GB.
+
+**My directive to the AI:** small, meaningful commits, no bulk commits. The history should show the process.
+
+## Entry 3 — Tue 1 Dec 2026, 18:10 — Repo, team set-up and working rules
+
+**AI proposed:** make the GitHub repo private (it read "no public hosting" as covering the repo too).
+
+**Overrode:** the repo is **public**. The panel needs to read it, and "no public hosting" is about the
+running application, not the source code. The AI misread the brief here.
+
+**How I'm using AI from here (my directives):**
+- One "lead" AI session acts as project manager. It splits the work and hands parts to separate AI
+  agent sessions (backend, events/infra, frontend, then a security reviewer and a tester at the end).
+- **Agents must not make product or design decisions on their own.** If something in the brief is
+  ambiguous, they stop and ask. The lead AI forwards the question to me, and I decide.
+- Each agent works on its own git branch/worktree and makes small commits. Work reaches `main` only
+  through a pull request, after the review and test gate.
+
+**AI proposed:** commit the tests with the code. My other projects keep tests local, but here they are part of
+what's being assessed. (Accepted? <!-- TODO Hakim -->)
+
+**AI proposed (lead session), accepted:** the domain model, lifecycle, REST/Kafka split and phase plan
+from Entry 1 became the written contract in `docs/` before any agent started coding. That way the agents
+build against the same contract and don't each invent their own.
+
+---
+
+<!--
+Template for each new entry:
+
+## Entry N — <date, time> — <topic>
+**Asked:**
+**AI proposed:**
+**Accepted:**
+**Challenged:**
+**Overrode:**
+-->
