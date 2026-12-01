@@ -34,6 +34,22 @@ public class ErrorResponseTests(ApiFixture api) : ApiTest(api)
         await AssertProblemAsync(response, HttpStatusCode.Conflict);
     }
 
+    [Fact]
+    public async Task Responding_after_the_claim_was_rejected_is_409()
+    {
+        var id = await SubmitAsync();
+        await AssignAsync(id);
+        var requestId = await RequestInformationAsync(id);
+        await RejectAsync(id);
+
+        var response = await SendAsync(Claimant, HttpMethod.Post,
+            $"/claims/{id}/information-requests/{requestId}/response", new { response = "Too late." });
+
+        await AssertProblemAsync(response, HttpStatusCode.Conflict);
+        Assert.Equal("Rejected", (await GetClaimAsync(id)).GetProperty("status").GetString());
+        Assert.Equal(4, (await OutboxRowsAsync(id)).Count); // submit, assign, request, reject
+    }
+
     [Theory]
     [InlineData("1")]
     [InlineData("\"1\"")]
