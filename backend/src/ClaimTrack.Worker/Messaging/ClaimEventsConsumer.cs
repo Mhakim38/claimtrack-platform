@@ -18,9 +18,6 @@ public sealed class ClaimEventsConsumer(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // Consume() blocks the thread, so hand control back to the host before the loop starts.
-        await Task.Yield();
-
         var config = new ConsumerConfig
         {
             BootstrapServers = configuration["Kafka:BootstrapServers"] ?? "localhost:9092",
