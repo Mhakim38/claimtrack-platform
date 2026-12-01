@@ -15,6 +15,12 @@ A working claims platform that runs locally: `docker compose up`, then the Worke
   **outstanding liability per currency**.
 - **Angular frontend** for both roles, built after the backend was merged and reviewed.
 
+| Officer assessment | Manager dashboard | Claimant notifications (from Kafka) |
+|---|---|---|
+| ![Officer assessment](screenshots/05-officer-assessment.png) | ![Manager dashboard](screenshots/06-manager-dashboard.png) | ![Claimant notifications](screenshots/07-claimant-notifications.png) |
+
+More screenshots are in the [README](../README.md#screenshots).
+
 ## Key decisions (one line each; the reasoning is in `docs/`)
 1. **Two services, not five.** All claim state has one owner (the Api); side effects live in an event consumer. (ADR-001)
 2. **REST for commands that need an answer, Kafka for facts that something happened.** (ADR-002)
