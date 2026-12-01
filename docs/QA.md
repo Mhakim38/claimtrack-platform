@@ -4,6 +4,7 @@ The whole stack (Angular app, API, Worker, Postgres, Kafka) was run locally from
 through Playwright: staff at 1280 px, claimant at 390 px with phone emulation (360 and 800 px checked too).
 
 **Result: 30 of 30 flows passed.** The one major issue found, IDR amounts rounded on screen, was fixed in PR #7 and re-checked.
+A minor one, a same-instant double click submitting twice, was fixed in PR #8.
 
 | ID | Flow | Result |
 |---|---|---|
