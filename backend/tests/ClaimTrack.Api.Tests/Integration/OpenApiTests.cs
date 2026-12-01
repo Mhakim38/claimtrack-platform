@@ -8,7 +8,7 @@ public class OpenApiTests(ApiFixture api) : ApiTest(api)
     private const string Action = "200:ClaimDetail";
 
     [Theory]
-    [InlineData("get", "/claims", "200:PagedResultOfClaimListItem", "401 422")]
+    [InlineData("get", "/claims", "200:PagedResultOfClaimListItem", "400 401 422")]
     [InlineData("post", "/claims", "201:SubmitClaimResponse", "400 401 403 422")]
     [InlineData("get", "/claims/{id}", Action, "401 404")]
     [InlineData("post", "/claims/{id}/information-requests/{requestId}/response", Action, "400 401 403 404 409 422")]
