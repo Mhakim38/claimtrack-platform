@@ -182,7 +182,7 @@ taken on the fixed build), and have the lead AI personally re-check the frontend
 bodies, not just status codes**, plus server-side async pagination and docs vs code. Result: 76/76 API body checks,
 all 10 frontend models matching the live API, and paging verified in the browser.
 
-## Entry 7 — Tue 1 Dec 2026, 20:03–20:10 — Following the README as if I were the client
+## Entry 7 — Tue 1 Dec 2026, 20:03–20:06 — Following the README as if I were the client
 
 **Asked:** follow the README exactly, as a reviewer setting the project up on their own computer, and make sure every step is valid.
 
@@ -197,7 +197,7 @@ Docker state: compose up → Worker → API → `npm install` + `npm start`. The
 explained in the README: a red `fail:` line from EF Core checking for a migrations table that doesn't exist yet, and npm 11's
 `install-scripts` warning. Both are harmless.
 
-## Closing entry — Tue 1 Dec 2026, about 20:10
+## Closing entry — Tue 1 Dec 2026, about 20:06
 
 - **Time:** clock started 18:08. Backend merged by 18:48, tests and security by 19:00, frontend by 19:05, docs and review until submission.
   Roughly: backend about 40 min of build time (parallel agents), frontend about 30 min, reviews and fixes throughout.
