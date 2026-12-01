@@ -9,6 +9,9 @@ public class QueueFilterTests(ApiFixture api) : ApiTest(api)
     [InlineData("status=1", "status")] // a number, even one that matches a status
     [InlineData("market=1", "market")]
     [InlineData("type=0", "type")]
+    [InlineData("status=Submitted,UnderReview", "status")] // a list would silently filter on a combined value
+    [InlineData("market=SG,MY", "market")]
+    [InlineData("type=Motor,Property", "type")]
     [InlineData("page=10001", "page")]
     [InlineData("page=2147483647&pageSize=100", "page")]
     [InlineData("page=-1", "page")]
