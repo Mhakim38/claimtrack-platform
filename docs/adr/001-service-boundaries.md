@@ -26,5 +26,8 @@ Making them event-driven decouples them, and it shows the seam where future cons
 ## Consequences
 - Api and Worker share one Postgres instance, but each owns **its own schema** (`claims`, `notifications`).
   Neither writes to the other's schema. In production they would be separate databases.
+- **Shortcut:** the Api has **read-only** access to the Worker's `notifications` table so it can serve
+  `GET /notifications`. In production the notification service would own that endpoint (or the data would
+  reach the Api through its own projection), and the two services wouldn't share a database.
 - The dashboards query the claims schema directly, so exposure figures are always consistent.
   A Kafka-fed read model is the scale-out path, but not needed now.

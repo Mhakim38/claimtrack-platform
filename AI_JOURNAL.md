@@ -62,6 +62,35 @@ what's being assessed. (Accepted? <!-- TODO Hakim -->)
 from Entry 1 became the written contract in `docs/` before any agent started coding. That way the agents
 build against the same contract and don't each invent their own.
 
+## Entry 4 — Tue 1 Dec 2026, 18:25 — How the "ask, don't decide" rule actually worked, and a second AI team as reviewers
+
+**Correction to Entry 3 (flagged by the AI review team, see below):** in practice the rule was *not* "every
+question comes to me". About 20 agent questions came in during the first 15 minutes. The lead AI answered the
+routine ones itself when the agreed contract (`docs/`) already implied the answer: error codes, paging shape,
+validation limits, polling intervals. It forwarded the real product calls to me:
+- Can a Manager act on claims, or only view them? Lead AI default: view-only. → Me: <!-- TODO Hakim: ratify/override -->
+- Can a claimant see the reserve amount? Lead AI default: no, and the API doesn't send it at all, rather than just hiding it in the UI. → Me: <!-- TODO Hakim -->
+
+**Where the AI overrode the AI:**
+- The events agent planned to notify claimants on every event, *including* reserve changes, with a generic message.
+  The lead AI overrode that: no notification for reserve changes at all, to stay consistent with keeping
+  reserves internal.
+- The events agent proposed log-and-skip for malformed Kafka messages (poison messages). Accepted for this scope,
+  and a dead-letter topic is listed as the production step.
+
+**My directive:** I asked for a **second, independent AI team** that only reviews and judges the build team's work
+against the brief (like a mock panel), with the lead AI giving the final verdict. First results:
+- Design review: the officer's "Unassigned" queue would have filled up with rejected claims. The conflict-handling design
+  was too complex to defend, so it was replaced by "pause auto-refresh while editing, and rely on the API's 409".
+  "Team performance" was too thin.
+- Architecture review: this journal over-claimed the rule above (hence this correction). It also caught that the ADR contradicted
+  the notifications design, that policies had no cover period (you can't check the policy was in force on the incident date),
+  and that the first commits landed minutes apart.
+
+**About the early commit timestamps:** the docs on `main` were drafted by the lead AI between about 18:05 and 18:12, from
+the Entry 1 analysis, and committed as separate logical commits. That's why they're only seconds/minutes apart.
+<!-- TODO Hakim: does your time count start at 17:50 (analysis) or 18:12 (first commit)? -->
+
 ---
 
 <!--

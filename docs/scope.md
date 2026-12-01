@@ -19,3 +19,6 @@ The brief says to prioritise ruthlessly. These are the calls made.
 | Email/SMS delivery | The Worker writes notifications to a table and logs them | Delivery provider behind the same consumer |
 | FX conversion for exposure | Made-up rates would mislead | Rates service, reporting currency |
 | Multi-language UI | Time | i18n |
+| Excess/deductible, partial payments, reopening a settled claim | Domain depth beyond the time box. Approval is capped at the sum insured only | Product rules per policy, payment schedule, reopen workflow |
+| Reassigning claims between officers | Managers are view-only in v1 | Manager "reassign" action with an audit event |
+| Dead-letter topic for unprocessable Kafka messages | The Worker logs and skips them | `claims.events.dlq` + alerting + replay tooling |

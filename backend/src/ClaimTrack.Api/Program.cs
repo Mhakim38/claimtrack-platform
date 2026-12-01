@@ -3,6 +3,8 @@ using ClaimTrack.Api.Auth;
 using ClaimTrack.Api.Claims;
 using ClaimTrack.Api.Dashboard;
 using ClaimTrack.Api.Errors;
+using ClaimTrack.Api.Messaging;
+using ClaimTrack.Api.Notifications;
 using ClaimTrack.Api.Persistence;
 using ClaimTrack.Api.Users;
 using Microsoft.AspNetCore.Authentication;
@@ -19,7 +21,11 @@ builder.Services.AddDbContext<ClaimTrackDbContext>(options => options
     .UseSnakeCaseNamingConvention());
 
 // ---- Messaging (outbox publisher) --------------------------------------------------------------
-// The background publisher that sends outbox rows to Kafka is registered here (see Api/Messaging).
+// Background service: sends unsent claims.outbox_messages rows to Kafka (see Api/Messaging, docs/events.md).
+builder.Services.AddOutboxPublisher<ClaimTrackDbContext>(builder.Configuration);
+
+// ---- Notifications (read side of the Worker's schema) ------------------------------------------
+builder.Services.AddClaimantNotifications(builder.Configuration);
 
 // ---- Identity (development header, see docs/scope.md) ------------------------------------------
 builder.Services
@@ -66,5 +72,6 @@ var api = app.MapGroup("/api/v1");
 api.MapUserEndpoints();
 api.MapClaimEndpoints();
 api.MapDashboardEndpoints();
+app.MapNotificationEndpoints();
 
 app.Run();
