@@ -72,7 +72,10 @@ cd backend
 dotnet run --project src/ClaimTrack.Worker
 ```
 
-### 3. Start the API (second terminal)
+On a brand-new database the Worker (and later the API) logs one red `fail: … Failed executing DbCommand … __ef_migrations_history`
+line before `Applying migration…`. That's expected: EF Core checks for a migrations table that doesn't exist yet, then creates it.
+
+### 3. Start the API (second terminal, from the repo root)
 ```bash
 cd backend
 dotnet run --project src/ClaimTrack.Api     # http://localhost:5080
@@ -80,12 +83,14 @@ dotnet run --project src/ClaimTrack.Api     # http://localhost:5080
 In Development the API migrates the database and seeds fictional demo data. API reference: **http://localhost:5080/scalar**
 (OpenAPI document: `/openapi/v1.json`). Sample requests: `backend/src/ClaimTrack.Api/ClaimTrack.Api.http`.
 
-### 4. Start the frontend (third terminal)
+### 4. Start the frontend (third terminal, from the repo root)
 ```bash
 cd frontend
 npm install
 npm start                   # http://localhost:4200 (proxies /api to :5080)
 ```
+npm 11 may list packages whose install scripts it didn't run (`npm warn install-scripts …`). That's safe to ignore: the app
+builds and runs without them.
 Open http://localhost:4200 and **sign in as** a seeded user:
 
 | User | Role | Try this |
@@ -95,6 +100,7 @@ Open http://localhost:4200 and **sign in as** a seeded user:
 | Farid Ismail / Grace Lim / Somchai Wong | Claims officers | Work queue → assign → set reserve → request info → approve/settle or reject |
 | Mei Ling Chua | Manager | Dashboard (team workload and performance, exposure per currency). View-only |
 
+Within a few seconds of the API starting, the seed claims' events pass through Kafka, so Aisyah already has notifications.
 Tip: sign-in is per browser tab, so you can run a claimant tab and an officer tab side by side.
 
 ### Reset the demo data
