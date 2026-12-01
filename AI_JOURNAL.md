@@ -4,7 +4,8 @@ Running log of how I used AI on this assessment: what I asked, what I accepted,
 what I challenged, what I overrode, and why. Not polished on purpose.
 
 **Tools:** Claude Code (Claude Opus 5.5) in the terminal, set up as a personal assistant persona I call "Yappy".
-**Rule I set myself:** I review every line before it is committed. If I can't explain it, it doesn't go in.
+**Rule I set myself:** no code reaches `main` without an independent review, and I'm responsible for every line I submit.
+**How this journal was written:** the lead AI session drafted it from the session log and my decisions; I reviewed it before submitting.
 
 ## The AI team
 
