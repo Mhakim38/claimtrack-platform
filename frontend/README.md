@@ -1,59 +1,36 @@
-# Frontend
+# ClaimTrack frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.31.
+Angular 21 (standalone components, signals, plain CSS, no component library, no SSR).
 
-## Development server
+## Run
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+The API must be running on `http://localhost:5080` (see the root README). Then:
 
 ```bash
-ng generate component component-name
+npm install
+npm start          # http://localhost:4200, /api is proxied to the API (proxy.conf.json)
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Sign in by picking a seeded user. This is a development-only identity: the app sends `X-User-Id`
+on every API call (`src/app/core/user-id.interceptor.ts`). The choice is kept in `sessionStorage`,
+so a claimant tab and an officer tab can run side by side in one browser.
+
+## Build and test
 
 ```bash
-ng generate --help
+npm run build      # production build in dist/, works offline (fonts fall back to system fonts)
+npm test -- --watch=false
 ```
 
-## Building
+## Where things are
 
-To build the project run:
+| Folder | What |
+|---|---|
+| `src/app/core` | API models (hand-written to mirror `/openapi/v1.json`), API service, session, interceptor, role guard, polling, formatting |
+| `src/app/shared` | App shell, status badge, banner, loading/error/empty state, timeline, pager, refresh stamp, pipes |
+| `src/app/claimant` | My claims, report an incident, claim detail (answer a question, decision, progress), notifications |
+| `src/app/staff` | Work queue, claim assessment (action panel), dashboard |
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Screens poll the API (10s for claims and notifications, 30s for the dashboard) and pause while the tab is
+hidden. Claim detail also pauses while the user is typing in an action form; officer actions send
+`If-Match: <version>`, and a 409 reloads the claim and explains what happened.
