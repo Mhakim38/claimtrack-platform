@@ -69,7 +69,8 @@ public static class ClaimEndpoints
             if (Enum.TryParse<ClaimType>(type, true, out var t)) query = query.Where(c => c.Type == t);
             else errors["type"] = [$"Unknown type '{type}'."];
         }
-        switch (assigned?.ToLowerInvariant())
+        // The assignment filter is for the staff queue; a claimant's list ignores it.
+        switch (me.Role == Role.Claimant ? null : assigned?.ToLowerInvariant())
         {
             case null or "any": break;
             case "me": query = query.Where(c => c.AssignedOfficerId == me.Id); break;
