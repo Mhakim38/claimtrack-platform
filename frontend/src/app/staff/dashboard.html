@@ -1,0 +1,101 @@
+<div class="page-head">
+  <h1>Team workload and performance</h1>
+  <ct-refresh-stamp [updatedAt]="updatedAt()" (refresh)="poll.next()" />
+</div>
+
+<section aria-labelledby="workload-title">
+  <h2 id="workload-title" class="sr-only">Workload</h2>
+  <ct-state [loading]="workload.loading()" loadingText="Loading workload..." [error]="workload.error()"
+            [empty]="workload.data()?.officers?.length === 0 && workload.data()?.unassigned === 0" (retry)="poll.next()">
+    No officer activity yet.
+  </ct-state>
+  @if (workload.data(); as w) {
+    <p class="backlog">
+      Unassigned backlog: <strong>{{ w.unassigned }} {{ w.unassigned === 1 ? 'claim' : 'claims' }}</strong>
+      @if (w.oldestUnassignedDays !== null) { <span class="hint">(oldest {{ days(w.oldestUnassignedDays) }})</span> }
+    </p>
+    @if (w.officers.length) {
+      <div class="table-wrap">
+        <table>
+          <caption class="sr-only">Open claims and decisions per officer</caption>
+          <thead>
+            <tr>
+              <th scope="col">Officer</th>
+              <th scope="col" class="num">Under review</th>
+              <th scope="col" class="num">Awaiting info</th>
+              <th scope="col" class="num">Approved</th>
+              <th scope="col" class="num">Open total</th>
+              <th scope="col" class="num">Oldest open</th>
+              <th scope="col" class="num">Settled (30d)</th>
+              <th scope="col" class="num">Rejected (30d)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of w.officers; track o.officerId) {
+              <tr>
+                <th scope="row">{{ o.officerName }}</th>
+                <td class="num">{{ o.underReview }}</td>
+                <td class="num">{{ o.awaitingInformation }}</td>
+                <td class="num">{{ o.approved }}</td>
+                <td class="num">{{ o.openTotal }}</td>
+                <td class="num">{{ days(o.oldestOpenDays) }}</td>
+                <td class="num">{{ o.settledLast30Days }}</td>
+                <td class="num">{{ o.rejectedLast30Days }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>
+
+<section aria-labelledby="exposure-title">
+  <h2 id="exposure-title">Outstanding liability</h2>
+  <ct-state [loading]="exposure.loading()" loadingText="Loading liability..." [error]="exposure.error()"
+            [empty]="exposure.data()?.length === 0" (retry)="poll.next()">
+    No open claims.
+  </ct-state>
+  @if (exposure.data(); as rows) {
+    @if (rows.length) {
+      <ul class="currency-cards">
+        @for (x of rows; track x.currency) {
+          <li class="card">
+            <span class="code">{{ x.currency }}</span>
+            <span class="amount">{{ x.outstanding | money: x.currency }}</span>
+            <span class="hint">{{ x.openCount }} open {{ x.openCount === 1 ? 'claim' : 'claims' }}</span>
+          </li>
+        }
+      </ul>
+      <p class="hint">Shown per currency. No conversion is applied.</p>
+
+      <h3>By market</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Currency</th><th scope="col">Market</th><th scope="col" class="num">Open claims</th><th scope="col" class="num">Outstanding</th></tr></thead>
+          <tbody>
+            @for (x of rows; track x.currency) {
+              @for (m of x.byMarket; track m.market) {
+                <tr><td>{{ x.currency }}</td><td>{{ m.market }}</td><td class="num">{{ m.openCount }}</td><td class="num">{{ m.outstanding | money: x.currency }}</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <h3>By type</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Currency</th><th scope="col">Type</th><th scope="col" class="num">Open claims</th><th scope="col" class="num">Outstanding</th></tr></thead>
+          <tbody>
+            @for (x of rows; track x.currency) {
+              @for (t of x.byType; track t.type) {
+                <tr><td>{{ x.currency }}</td><td>{{ t.type }}</td><td class="num">{{ t.openCount }}</td><td class="num">{{ t.outstanding | money: x.currency }}</td></tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>
