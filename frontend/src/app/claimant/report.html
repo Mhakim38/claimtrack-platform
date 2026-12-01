@@ -31,7 +31,7 @@
         }
       </select>
       @if (policy(); as p) {
-        <p class="hint" id="policy-info">{{ p.product }} · {{ p.market }} · {{ p.currency }} · sum insured {{ p.sumInsured | money: p.currency }}</p>
+        <p class="hint" id="policy-info">{{ p.product }} · {{ p.market }} · {{ p.currency }} · sum insured {{ p.sumInsured | money: p.currency }}<br>Cover {{ p.inceptionDate | ctDate }} to {{ p.expiryDate | ctDate }}</p>
       }
       @if (error('policyId'); as m) { <p class="field-error" id="policy-err">{{ m }}</p> }
     </div>

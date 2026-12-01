@@ -6,7 +6,7 @@ import { ApiService } from '../core/api.service';
 import { Policy, Problem } from '../core/api.models';
 import { localToday } from '../core/format';
 import { fieldError, toProblem } from '../core/problem';
-import { MoneyPipe } from '../shared/pipes';
+import { DatePipe, MoneyPipe } from '../shared/pipes';
 
 const MAX_TEXT = 2000;
 
@@ -23,7 +23,7 @@ function positive(control: AbstractControl): ValidationErrors | null {
 /** Report an incident. All five fields required; 422 messages from the API land under their field. */
 @Component({
   selector: 'ct-report',
-  imports: [ReactiveFormsModule, RouterLink, MoneyPipe],
+  imports: [ReactiveFormsModule, RouterLink, MoneyPipe, DatePipe],
   templateUrl: './report.html',
   styleUrl: './claimant.css',
 })
