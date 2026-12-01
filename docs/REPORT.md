@@ -32,7 +32,7 @@ the git history (clock started 18:08):
 | 18:08–18:12 | **Design before code** | Domain model, lifecycle, API and event contracts, two ADRs, scope cuts, all committed before any feature code |
 | 18:12–18:47 | **Backend build** | Kafka infrastructure + Worker (PR #1, 18:29) and the claim domain + API (PR #2, 18:47), built in parallel against the contracts |
 | 18:29–18:58 | **Backend hardening** | Independent reviews and fixes (PR #3), 172 API integration tests on a real Postgres (PR #4), security review (PR #5) |
-| 18:34–19:08 | **Frontend** | Started only after the API was built. Angular app (PR #6), review fixes, an E2E-found money display fix (PR #7) |
+| 18:34–19:08 | **Frontend** | Started only after the API was built. Angular app (PR #6), review fixes, two E2E-found fixes: money display (PR #7) and a double-submit guard (PR #8) |
 | 19:00– | **Verify and document** | End-to-end run in Chrome (30/30 flows), a fresh-clone build check, README, this report |
 
 **Where the effort went:** most of the build and *all* of the automated testing went into the backend, because that's where the
@@ -61,7 +61,7 @@ from needing rework.
 ## Quality evidence
 - **331 automated backend tests**, all green: domain rules (116), worker (43), API integration on a real Postgres (172).
   The concurrency test was checked to **fail** when the version token is removed (see the journal, Entry 5).
-- All feature code after the initial scaffold and contracts reached `main` through a **reviewed pull request** (#1–#6).
+- All feature code after the initial scaffold and contracts reached `main` through a **reviewed pull request** (#1–#8).
   Docs and the journal were committed directly. Reviews caught real defects before merge, e.g. a money-precision bug (`0.001` stored as `0.00` but published as `0.001`), a Kafka message that could
   block a partition forever, and a missing policy cover-period check.
 - A read-only **security review** found no blockers: claimant isolation on every endpoint, no over-posting, parameterised
