@@ -92,7 +92,7 @@ public class Claim
 
     public void Assign(User officer, DateTimeOffset now)
     {
-        RequireRole(officer, Role.Officer);
+        RequireStaffActor(officer);
         if (Status != ClaimStatus.Submitted)
             throw new InvalidTransitionException(AssignedOfficerId is null
                 ? $"A claim in status {Status} cannot be assigned."
@@ -105,7 +105,7 @@ public class Claim
 
     public void SetReserve(User officer, decimal amount, DateTimeOffset now)
     {
-        RequireRole(officer, Role.Officer);
+        RequireStaffActor(officer);
         RequireStatus("set a reserve on", ClaimStatus.UnderReview);
         RequireAssignedOfficer(officer);
         if (amount < 0)
@@ -117,7 +117,7 @@ public class Claim
 
     public InformationRequest RequestInformation(User officer, string question, DateTimeOffset now)
     {
-        RequireRole(officer, Role.Officer);
+        RequireStaffActor(officer);
         RequireStatus("request information on", ClaimStatus.UnderReview);
         RequireAssignedOfficer(officer);
         // Can't happen while UnderReview (answering is what moves it back), but the rule is explicit in the domain.
@@ -152,7 +152,7 @@ public class Claim
 
     public void Approve(User officer, decimal amount, Policy policy, DateTimeOffset now)
     {
-        RequireRole(officer, Role.Officer);
+        RequireStaffActor(officer);
         RequireStatus("approve", ClaimStatus.UnderReview);
         RequireAssignedOfficer(officer);
         if (policy.Id != PolicyId)
@@ -169,7 +169,7 @@ public class Claim
 
     public void Settle(User officer, DateTimeOffset now)
     {
-        RequireRole(officer, Role.Officer);
+        RequireStaffActor(officer);
         RequireStatus("settle", ClaimStatus.Approved);
         RequireAssignedOfficer(officer);
 
@@ -182,7 +182,7 @@ public class Claim
 
     public void Reject(User officer, string reason, DateTimeOffset now)
     {
-        RequireRole(officer, Role.Officer);
+        RequireStaffActor(officer);
         RequireStatus("reject", ClaimStatus.Submitted, ClaimStatus.UnderReview, ClaimStatus.AwaitingInformation);
         // Any officer may reject an unassigned (Submitted) claim; after that only the assigned officer.
         if (Status != ClaimStatus.Submitted)
@@ -212,6 +212,18 @@ public class Claim
         UpdatedAt = now;
         _history.Add(new ClaimEvent(Guid.NewGuid(), Id, eventType, actor.Id, now, detail));
         _pendingEvents.Add(new ClaimDomainEvent(Guid.NewGuid(), eventType, now, Version, data));
+    }
+
+    /// <summary>
+    /// The single place that decides which role may work claims. Managers are view-only for now
+    /// (product decision Q-hana-2). Allowing them is a change to this line only.
+    /// </summary>
+    public static bool CanActOnClaims(Role role) => role == Role.Officer;
+
+    private static void RequireStaffActor(User user)
+    {
+        if (!CanActOnClaims(user.Role))
+            throw new NotAllowedException("Only claims officers can do this.");
     }
 
     private static void RequireRole(User user, Role role)
