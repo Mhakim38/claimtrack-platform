@@ -88,8 +88,6 @@ docker compose down -v && docker compose up -d
 ```bash
 cd backend
 dotnet test                 # Domain, Worker and API integration tests
-cd ../frontend
-npm test -- --watch=false
 ```
 The API integration tests start a throwaway PostgreSQL with **Testcontainers**, so Docker must be running.
 On **Colima**, set these first:

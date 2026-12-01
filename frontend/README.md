@@ -15,11 +15,10 @@ Sign in by picking a seeded user. This is a development-only identity: the app s
 on every API call (`src/app/core/user-id.interceptor.ts`). The choice is kept in `sessionStorage`,
 so a claimant tab and an officer tab can run side by side in one browser.
 
-## Build and test
+## Build
 
 ```bash
 npm run build      # production build in dist/, works offline (fonts fall back to system fonts)
-npm test -- --watch=false
 ```
 
 ## Where things are
