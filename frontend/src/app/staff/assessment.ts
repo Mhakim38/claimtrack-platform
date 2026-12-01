@@ -6,6 +6,7 @@ import { Observable } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { ClaimDetail, Problem } from '../core/api.models';
 import { ClaimPage } from '../core/claim-page';
+import { takeFlash } from '../core/flash';
 import { formatMoney, formatTime } from '../core/format';
 import { fieldError, toProblem } from '../core/problem';
 import { SessionService } from '../core/session.service';
@@ -50,7 +51,7 @@ export class Assessment implements OnInit {
 
   protected readonly confirming = signal<Confirmable | null>(null);
   protected readonly busy = signal<Action | null>(null);
-  protected readonly flash = signal<string | null>(history.state?.flash ?? null);
+  protected readonly flash = signal<string | null>(takeFlash());
   protected readonly failure = signal<Problem | null>(null);
   protected readonly unsentText = signal<string | null>(null);
   protected readonly errors = signal<Partial<Record<Action, string>>>({});
@@ -141,11 +142,12 @@ export class Assessment implements OnInit {
     let message: string | null = null;
     if (action === 'reserve') {
       const n = parseAmount(this.reserve());
-      if (n === null || n < 0) message = 'Enter a reserve of 0 or more.';
+      if (n === null || n < 0) message = 'Enter a reserve of 0 or more, with at most 2 decimals.';
+      else if (n > c.sumInsured) message = `The reserve cannot be more than the sum insured (${formatMoney(c.sumInsured, c.currency)}).`;
     }
     if (action === 'approve') {
       const n = parseAmount(this.approveAmount());
-      if (n === null || n <= 0) message = 'Enter an amount greater than 0.';
+      if (n === null || n <= 0) message = 'Enter an amount greater than 0, with at most 2 decimals.';
       else if (n > c.sumInsured) message = `The amount cannot be more than the sum insured (${formatMoney(c.sumInsured, c.currency)}).`;
     }
     if (action === 'ask' && !this.question().trim()) message = 'Enter a question for the claimant.';

@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { ClaimStatus, Problem } from '../core/api.models';
 import { ClaimPage } from '../core/claim-page';
+import { takeFlash } from '../core/flash';
 import { formatTime, statusLabel } from '../core/format';
 import { fieldError, toProblem } from '../core/problem';
 import { Banner } from '../shared/banner';
@@ -43,7 +44,7 @@ export class ClaimDetail implements OnInit {
   protected readonly steps = STEPS;
   protected answer = signal('');
   protected readonly sending = signal(false);
-  protected readonly flash = signal<string | null>(history.state?.flash ?? null);
+  protected readonly flash = signal<string | null>(takeFlash());
   protected readonly conflict = signal<Problem | null>(null);
   protected readonly answerError = signal<string | null>(null);
   protected readonly unsentText = signal<string | null>(null);
