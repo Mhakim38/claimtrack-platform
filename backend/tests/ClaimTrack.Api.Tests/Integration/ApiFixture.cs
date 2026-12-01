@@ -47,7 +47,9 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await _postgres.StartAsync();
 
-        // Fail loudly if the override ever stops working: tests must never write to a developer's database.
+        // Fail loudly if the connection-string override ever stops working. Note what this does NOT cover: this
+        // first query starts the Api, whose Development start-up has already migrated and seeded whatever
+        // database it points at. The check stops the TESTS from writing to the wrong database, not the start-up.
         var actual = await QueryAsync(db => Task.FromResult(db.Database.GetConnectionString()));
         if (actual != _postgres.GetConnectionString())
             throw new InvalidOperationException("The Api is not using the test container's database.");
