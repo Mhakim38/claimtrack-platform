@@ -55,7 +55,7 @@ export class Assessment implements OnInit {
   protected readonly failure = signal<Problem | null>(null);
   protected readonly unsentText = signal<string | null>(null);
   /** Whether the reload after a failed action worked; the banner only claims it did when it did. */
-  protected readonly reloaded = signal(false);
+  protected readonly reloaded = signal<boolean | null>(null); // null while the reload is in flight
   protected readonly errors = signal<Partial<Record<Action, string>>>({});
   private opener: HTMLElement | null = null;
 
@@ -225,13 +225,13 @@ export class Assessment implements OnInit {
         // 409 / 403 / network / 5xx: never retry. Reload even while editing, then explain.
         this.confirming.set(null);
         this.failure.set(problem);
-        this.reloaded.set(false);
+        this.reloaded.set(null);
         this.page.reload().subscribe({
           next: () => {
             this.reloaded.set(true);
             this.clearHiddenForms();
           },
-          error: () => {},
+          error: () => this.reloaded.set(false),
         });
         setTimeout(() => this.failureBanner()?.focus());
       },

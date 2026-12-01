@@ -52,9 +52,9 @@
               <ct-banner #failureBanner kind="error" [dismissible]="true" (dismissed)="failure.set(null)">
                 <p><strong>{{ failureTitle(p) }}</strong></p>
                 @if (p.detail && p.status !== 403) { <p>{{ p.detail }}</p> }
-                @if (reloaded()) {
+                @if (reloaded() === true) {
                   <p>The claim has been reloaded. Check it before trying again.</p>
-                } @else {
+                } @else if (reloaded() === false) {
                   <p>The claim could not be reloaded. Use Refresh before trying again.</p>
                 }
                 @if (unsentText(); as t) { <p class="pre">Your unsent text: {{ t }}</p> }
