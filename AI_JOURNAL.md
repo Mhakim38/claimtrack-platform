@@ -68,6 +68,9 @@ service boundaries, the REST vs Kafka split and a time plan.
 
 ## Entry 3 — Tue 1 Dec 2026, 18:10 — Repo, team set-up and working rules
 
+**Asked:** plan the work properly from start to end, including testing. Agents must ask me rather than make decisions themselves,
+and every open question or TODO goes to my phone.
+
 **AI proposed:** make the GitHub repo private (it read "no public hosting" as covering the repo too).
 
 **Overrode:** the repo is **public**. The panel needs to read it, and "no public hosting" is about the
@@ -89,6 +92,9 @@ from Entry 1 became the written contract in `docs/` before any agent started cod
 build against the same contract and don't each invent their own.
 
 ## Entry 4 — Tue 1 Dec 2026, 18:25 — How the "ask, don't decide" rule actually worked, and a second AI team as reviewers
+
+**Asked:** bring in a second team to judge the first team's work, with the lead AI giving the final verdict. Send me progress
+(what's committed, what each agent is doing) on my phone, and batch the questions into one message.
 
 **Correction to Entry 3 (flagged by the AI review team, see below):** in practice the rule was *not* "every
 question comes to me". About 20 agent questions came in during the first 15 minutes. The lead AI answered the
@@ -121,6 +127,8 @@ brief analysis in Entry 1 (about 17:50–17:55) and installing the toolchain in 
 The reviewer AI suggested counting from 17:50. I count from 18:08, because installing an SDK is not assessment work.
 
 ## Entry 5 — Tue 1 Dec 2026, 18:25–19:15 — Build, review and merge (PRs #1–#8)
+
+**Asked:** proceed with the build. Then: list the AI team in this journal, and have everything ready for me to submit by 21:00.
 
 **What happened (timeline from the PRs):**
 - 18:29 **PR #1** events: docker-compose, outbox publisher, Kafka Worker. Verified with hand-made Kafka messages: duplicates → 1 notification, malformed → skipped.
@@ -158,7 +166,23 @@ and the backend agent pointed out that the *starting* reserve (the claimant's es
 - Decided not to commit the frontend unit-test files, and to keep my commit history as it is.
 - I followed the reviews through the lead AI's summaries of each verdict. The line-by-line code review was done by the review AIs.
 
-## Closing entry — Tue 1 Dec 2026, about 19:30
+## Entry 6 — Tue 1 Dec 2026, 19:15–19:55 — My challenges before submitting
+
+**Asked / challenged:** four times I asked the lead AI whether it had really covered specific lines of the brief.
+Each time it had to check, and twice it found a gap:
+- *"Underspecified, decisions are evaluated"*: covered (design before code, ADRs, the README table answering the brief's questions).
+- *"Backend first, and explain how you allocated the time"*: the build followed it, but the **explanation was missing**.
+  → Added "How I allocated the time (and why)" to `docs/REPORT.md`, with times taken from the git history.
+- *"Database, caching, testing libraries, API tooling, frontend architecture are your decisions"*: the tools were used but
+  **never justified, and caching wasn't mentioned at all**. → Added ADR-003, including why there is deliberately no cache.
+- *"A running log of what you asked the AI"*: only the first entries had an explicit "Asked" line. → Added to every entry.
+
+**Also asked:** add screenshots to the README and report (the first set showed a bug and test data, so a clean set was
+taken on the fixed build), and have the lead AI personally re-check the frontend–backend integration by **response
+bodies, not just status codes**, plus server-side async pagination and docs vs code. Result: 76/76 API body checks,
+all 10 frontend models matching the live API, and paging verified in the browser.
+
+## Closing entry — Tue 1 Dec 2026, about 19:55
 
 - **Time:** clock started 18:08. Backend merged by 18:48, tests and security by 19:00, frontend by 19:05, docs and review until submission.
   Roughly: backend about 40 min of build time (parallel agents), frontend about 30 min, reviews and fixes throughout.
