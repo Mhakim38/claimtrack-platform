@@ -30,7 +30,7 @@ public sealed class ClaimEventHandlerTests : IDisposable
         new DbContextOptionsBuilder<NotificationsDbContext>().UseSqlite(_connection).Options);
 
     // A new DbContext per message, as the consumer does.
-    private async Task HandleAsync(string json)
+    private async Task HandleAsync(string? json)
     {
         await using var db = NewDbContext();
         await new ClaimEventHandler(db, NullLogger<ClaimEventHandler>.Instance)
@@ -89,6 +89,14 @@ public sealed class ClaimEventHandlerTests : IDisposable
     public async Task Unreadable_message_is_rejected_and_nothing_is_saved(string json)
     {
         await Assert.ThrowsAnyAsync<JsonException>(() => HandleAsync(json));
+
+        await AssertNothingSaved();
+    }
+
+    [Fact]
+    public async Task Message_without_a_value_is_rejected_and_nothing_is_saved()
+    {
+        await Assert.ThrowsAsync<JsonException>(() => HandleAsync(null));
 
         await AssertNothingSaved();
     }

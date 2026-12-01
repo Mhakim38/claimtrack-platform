@@ -9,8 +9,12 @@ namespace ClaimTrack.Worker.Messaging;
 public class ClaimEventHandler(NotificationsDbContext db, ILogger<ClaimEventHandler> logger)
 {
     /// <exception cref="JsonException">The message can never be processed.</exception>
-    public async Task HandleAsync(string json, CancellationToken ct)
+    public async Task HandleAsync(string? json, CancellationToken ct)
     {
+        // Kafka allows a message with no value (a tombstone).
+        if (json is null)
+            throw new JsonException("Message has no value.");
+
         var envelope = JsonSerializer.Deserialize<ClaimEventEnvelope>(json, NotificationMessages.StrictJson)
             ?? throw new JsonException("Empty message.");
 
