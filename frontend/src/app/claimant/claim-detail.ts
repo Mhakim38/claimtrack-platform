@@ -89,6 +89,7 @@ export class ClaimDetail implements OnInit {
   }
 
   sendAnswer(requestId: string): void {
+    if (this.sending()) return; // no second answer while the first is in flight
     const text = this.answer().trim();
     this.answerError.set(null);
     if (!text) {
