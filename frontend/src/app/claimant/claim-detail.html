@@ -36,7 +36,11 @@
           <p><strong>Your answer was not sent.</strong></p>
           @if (p.detail) { <p>{{ p.detail }}</p> }
         }
-        <p>The claim has been reloaded. Check it before trying again.</p>
+        @if (reloaded()) {
+          <p>The claim has been reloaded. Check it before trying again.</p>
+        } @else {
+          <p>The claim could not be reloaded. Use Refresh before trying again.</p>
+        }
         @if (unsentText(); as t) { <p class="unsent">Your unsent text: {{ t }}</p> }
       </ct-banner>
     }

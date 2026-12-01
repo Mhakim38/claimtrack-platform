@@ -48,6 +48,8 @@ export class ClaimDetail implements OnInit {
   protected readonly conflict = signal<Problem | null>(null);
   protected readonly answerError = signal<string | null>(null);
   protected readonly unsentText = signal<string | null>(null);
+  /** Whether the reload after a failed answer worked; the banner only claims it did when it did. */
+  protected readonly reloaded = signal(false);
   protected readonly statusAnnouncement = signal('');
   private conflictBanner = viewChild<Banner>('conflictBanner');
   private flashBanner = viewChild<Banner>('flashBanner');
@@ -111,8 +113,10 @@ export class ClaimDetail implements OnInit {
         }
         // 409, 5xx or network: never retry; reload and explain.
         this.conflict.set(problem);
+        this.reloaded.set(false);
         this.page.reload().subscribe({
           next: (claim) => {
+            this.reloaded.set(true);
             if (claim.status !== 'AwaitingInformation' || !claim.informationRequests.some((r) => r.status === 'Open')) {
               this.unsentText.set(text);
               this.answer.set('');
