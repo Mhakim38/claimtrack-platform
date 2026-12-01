@@ -52,3 +52,9 @@ Every message value is JSON:
 - That gives **at-least-once** delivery. The Worker is **idempotent**: it records each processed `eventId`
   and skips duplicates.
 - The Worker commits Kafka offsets only **after** it has handled the message.
+
+## Trust and production hardening
+
+The local broker is unauthenticated (plaintext, published on `127.0.0.1` only) and the Worker trusts the
+`claimantId` in each message. In production: SASL or mTLS on the broker, a topic ACL so that only the Api can
+produce to `claims.events`, and optionally a Worker check that `claimId` belongs to `claimantId`.
