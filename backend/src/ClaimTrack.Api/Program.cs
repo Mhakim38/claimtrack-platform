@@ -9,6 +9,7 @@ using ClaimTrack.Api.Persistence;
 using ClaimTrack.Api.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 const string FrontendCors = "Frontend";
@@ -43,7 +44,7 @@ builder.Services.AddCors(o => o.AddPolicy(FrontendCors, p => p
     .AllowAnyMethod()
     .WithHeaders("Content-Type", DevHeaderAuthenticationHandler.HeaderName, "If-Match")
     .WithExposedHeaders("ETag", "Location")));
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o => o.AddDevUserHeader());
 
 var app = builder.Build();
 
@@ -66,6 +67,7 @@ app.UseAuthorization();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi(); // /openapi/v1.json
+    app.MapScalarApiReference(); // API reference UI at /scalar
 }
 
 var api = app.MapGroup("/api/v1");
