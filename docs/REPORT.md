@@ -31,9 +31,9 @@ A working claims platform that runs locally with one `docker compose up` and thr
 
 ## Quality evidence
 - **331 automated backend tests**, all green: domain rules (116), worker (43), API integration on a real Postgres (172).
-  The concurrency test was checked to **fail** when the version token is removed.
-- Every change reached `main` through a **reviewed pull request** (see the GitHub PR history). Reviews caught real defects
-  before merge, e.g. a money-precision bug (`0.001` stored as `0.00` but published as `0.001`), a Kafka message that could
+  The concurrency test was checked to **fail** when the version token is removed (see the journal, Entry 5).
+- All feature code after the initial scaffold and contracts reached `main` through a **reviewed pull request** (#1–#6).
+  Docs and the journal were committed directly. Reviews caught real defects before merge, e.g. a money-precision bug (`0.001` stored as `0.00` but published as `0.001`), a Kafka message that could
   block a partition forever, and a missing policy cover-period check.
 - A read-only **security review** found no blockers: claimant isolation on every endpoint, no over-posting, parameterised
   SQL, no vulnerable packages, and no secrets in the git history.
