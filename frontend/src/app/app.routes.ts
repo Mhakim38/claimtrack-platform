@@ -3,6 +3,10 @@ import { Routes } from '@angular/router';
 import { roleGuard } from './core/role.guard';
 import { SessionService, homeFor } from './core/session.service';
 import { SignIn } from './sign-in/sign-in';
+import { ClaimDetail } from './claimant/claim-detail';
+import { MyClaims } from './claimant/my-claims';
+import { Notifications } from './claimant/notifications';
+import { Report } from './claimant/report';
 
 /** Signed in → that role's home page; otherwise the picker. */
 const home = () => {
@@ -12,6 +16,16 @@ const home = () => {
 
 export const routes: Routes = [
   { path: 'sign-in', component: SignIn, title: 'Sign in · ClaimTrack' },
+  {
+    path: 'my',
+    canActivate: [roleGuard('Claimant')],
+    children: [
+      { path: 'claims', component: MyClaims, title: 'My claims · ClaimTrack' },
+      { path: 'claims/new', component: Report, title: 'Report an incident · ClaimTrack' },
+      { path: 'claims/:id', component: ClaimDetail, title: 'Claim · ClaimTrack' },
+      { path: 'notifications', component: Notifications, title: 'Notifications · ClaimTrack' },
+    ],
+  },
   { path: '', pathMatch: 'full', redirectTo: home },
   { path: '**', redirectTo: home },
 ];
