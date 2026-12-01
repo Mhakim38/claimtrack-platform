@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -29,6 +29,8 @@ function positive(control: AbstractControl): ValidationErrors | null {
 })
 export class Report implements OnInit {
   private api = inject(ApiService);
+  /** For focus moves that must wait until the change is on screen. */
+  private injector = inject(Injector);
   private router = inject(Router);
   private host = inject(ElementRef<HTMLElement>);
 
@@ -103,7 +105,7 @@ export class Report implements OnInit {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       // After the next render, so aria-invalid is on the fields.
-      setTimeout(() => this.focusFirstInvalid());
+      afterNextRender(() => this.focusFirstInvalid(), { injector: this.injector });
       return;
     }
     const v = this.form.getRawValue();
@@ -123,7 +125,7 @@ export class Report implements OnInit {
           // Keep everything the claimant typed; show the reasons.
           this.submitting.set(false);
           this.serverError.set(toProblem(err));
-          setTimeout(() => this.focusFirstInvalid());
+          afterNextRender(() => this.focusFirstInvalid(), { injector: this.injector });
         },
       });
   }

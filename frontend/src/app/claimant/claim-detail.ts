@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, inject, Injector, input, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
@@ -34,6 +34,8 @@ const STEPS: { status: ClaimStatus; label: string }[] = [
 export class ClaimDetail implements OnInit {
   readonly id = input.required<string>();
   private api = inject(ApiService);
+  /** For focus moves that must wait until the change is on screen. */
+  private injector = inject(Injector);
   private destroyRef = inject(DestroyRef);
 
   protected readonly page: ClaimPage = new ClaimPage(this.api, () => this.id(), this.destroyRef, () => this.editing(), (prev, next) => {
@@ -102,7 +104,7 @@ export class ClaimDetail implements OnInit {
         this.unsentText.set(null);
         this.page.accept(claim);
         this.flash.set('Answer sent.');
-        setTimeout(() => this.flashBanner()?.focus());
+        afterNextRender(() => this.flashBanner()?.focus(), { injector: this.injector });
       },
       error: (err) => {
         this.sending.set(false);
@@ -124,7 +126,7 @@ export class ClaimDetail implements OnInit {
           },
           error: () => this.reloaded.set(false),
         });
-        setTimeout(() => this.conflictBanner()?.focus());
+        afterNextRender(() => this.conflictBanner()?.focus(), { injector: this.injector });
       },
     });
   }

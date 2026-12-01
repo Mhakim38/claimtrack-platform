@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, inject, Injector, input, OnInit, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -33,6 +33,8 @@ type Confirmable = 'approve' | 'settle' | 'reject';
 export class Assessment implements OnInit {
   readonly id = input.required<string>();
   private api = inject(ApiService);
+  /** For focus moves that must wait until the change is on screen. */
+  private injector = inject(Injector);
   private session = inject(SessionService);
   private destroyRef = inject(DestroyRef);
 
@@ -125,13 +127,13 @@ export class Assessment implements OnInit {
     if (!this.validate(action)) return;
     this.opener = event.target as HTMLElement;
     this.confirming.set(action);
-    setTimeout(() => (document.getElementById('confirm-btn') as HTMLElement | null)?.focus());
+    afterNextRender(() => (document.getElementById('confirm-btn') as HTMLElement | null)?.focus(), { injector: this.injector });
   }
 
   protected cancelConfirm(): void {
     const action = this.confirming();
     this.confirming.set(null);
-    setTimeout(() => (this.opener?.isConnected ? this.opener : document.getElementById(`${action}-btn`))?.focus());
+    afterNextRender(() => (this.opener?.isConnected ? this.opener : document.getElementById(`${action}-btn`))?.focus(), { injector: this.injector });
   }
 
   protected confirm(): void {
@@ -159,7 +161,7 @@ export class Assessment implements OnInit {
     if (action === 'ask' && !this.question().trim()) message = 'Enter a question for the claimant.';
     if (action === 'reject' && !this.reason().trim()) message = 'Enter a reason for rejecting.';
     this.errors.set(message ? { [action]: message } : {});
-    if (message) setTimeout(() => (document.getElementById(`${action}-input`) as HTMLElement | null)?.focus());
+    if (message) afterNextRender(() => (document.getElementById(`${action}-input`) as HTMLElement | null)?.focus(), { injector: this.injector });
     return !message;
   }
 
@@ -208,7 +210,7 @@ export class Assessment implements OnInit {
         this.resetForms(claim);
         this.page.accept(claim);
         this.flash.set(success);
-        setTimeout(() => this.flashBanner()?.focus());
+        afterNextRender(() => this.flashBanner()?.focus(), { injector: this.injector });
       },
       error: (err) => {
         this.busy.set(null);
@@ -219,7 +221,7 @@ export class Assessment implements OnInit {
           this.errors.set({ [action]: fieldError(problem, field) ?? problem.detail ?? problem.title });
           this.confirming.set(null);
           // The focused button was disabled or removed: put focus on the field to fix.
-          setTimeout(() => document.getElementById(`${action}-input`)?.focus());
+          afterNextRender(() => document.getElementById(`${action}-input`)?.focus(), { injector: this.injector });
           return;
         }
         // 409 / 403 / network / 5xx: never retry. Reload even while editing, then explain.
@@ -233,7 +235,7 @@ export class Assessment implements OnInit {
           },
           error: () => this.reloaded.set(false),
         });
-        setTimeout(() => this.failureBanner()?.focus());
+        afterNextRender(() => this.failureBanner()?.focus(), { injector: this.injector });
       },
     });
   }

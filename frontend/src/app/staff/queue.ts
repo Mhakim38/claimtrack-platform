@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, inject, Injector, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { tap } from 'rxjs';
 import { ApiService } from '../core/api.service';
@@ -39,6 +39,8 @@ type Tab = 'unassigned' | 'mine' | 'all';
 })
 export class Queue implements OnInit {
   private api = inject(ApiService);
+  /** For focus moves that must wait until the change is on screen. */
+  private injector = inject(Injector);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
@@ -172,7 +174,7 @@ export class Queue implements OnInit {
         this.assigningId.set(null);
         this.actionError.set(toProblem(err));
         this.poll.next();
-        setTimeout(() => this.actionBanner()?.focus());
+        afterNextRender(() => this.actionBanner()?.focus(), { injector: this.injector });
       },
     });
   }
