@@ -156,6 +156,26 @@ public class ClaimLifecycleTests
     }
 
     [Fact]
+    public void Rejecting_an_unassigned_claim_assigns_it_to_the_rejecting_officer()
+    {
+        var claim = Submitted();
+
+        claim.Reject(OtherOfficer, "Duplicate of an earlier claim.", Now);
+
+        Assert.Equal(OtherOfficer.Id, claim.AssignedOfficerId);
+    }
+
+    [Fact]
+    public void Rejecting_an_assigned_claim_keeps_the_assigned_officer()
+    {
+        var claim = UnderReview();
+
+        claim.Reject(Officer, "Not covered.", Now);
+
+        Assert.Equal(Officer.Id, claim.AssignedOfficerId);
+    }
+
+    [Fact]
     public void Full_happy_path_bumps_the_version_once_per_change_and_events_carry_it_as_sequence()
     {
         var claim = Submitted();

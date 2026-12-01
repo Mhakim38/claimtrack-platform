@@ -62,7 +62,9 @@ public class Claim
             throw new BusinessRuleException("The policy does not belong to this claimant.");
         if (estimatedLoss <= 0)
             throw new BusinessRuleException("Estimated loss must be greater than zero.");
-        if (incidentDate > DateOnly.FromDateTime(now.UtcDateTime))
+        // incidentDate is the claimant's LOCAL date, but we only know UTC. In UTC+7/+8 markets "today" can
+        // already be tomorrow in UTC terms, so allow up to UTC today + 1 day.
+        if (incidentDate > DateOnly.FromDateTime(now.UtcDateTime).AddDays(1))
             throw new BusinessRuleException("Incident date cannot be in the future.");
         RequireText(incidentLocation, "Incident location");
         RequireText(description, "Description");
@@ -189,6 +191,8 @@ public class Claim
             RequireAssignedOfficer(officer);
         RequireText(reason, "Reason");
 
+        // Rejecting an unassigned claim makes the rejecting officer its owner, so workload counts it.
+        AssignedOfficerId ??= officer.Id;
         RejectionReason = reason.Trim();
         Status = ClaimStatus.Rejected;
         Record(ClaimEventTypes.ClaimRejected, officer, now, $"Rejected: {RejectionReason}", new ClaimRejectedData(RejectionReason));

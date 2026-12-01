@@ -18,12 +18,14 @@ public class ClaimRuleTests
         Assert.Equal(ClaimStatus.Submitted, Submit(estimatedLoss: MotorPolicy.SumInsured * 2).Status);
 
     [Fact]
-    public void Submit_rejects_an_incident_date_in_the_future() =>
-        Assert.Throws<BusinessRuleException>(() => Submit(incidentDate: new DateOnly(2026, 12, 2)));
+    public void Submit_rejects_an_incident_date_more_than_one_day_after_utc_today() =>
+        Assert.Throws<BusinessRuleException>(() => Submit(incidentDate: new DateOnly(2026, 12, 3)));
 
-    [Fact]
-    public void Submit_allows_an_incident_today() =>
-        Assert.Equal(ClaimStatus.Submitted, Submit(incidentDate: new DateOnly(2026, 12, 1)).Status);
+    [Theory]
+    [InlineData(1)] // UTC today
+    [InlineData(2)] // UTC tomorrow: already "today" for a claimant in UTC+8 late in the evening
+    public void Submit_allows_an_incident_up_to_utc_today_plus_one_day(int day) =>
+        Assert.Equal(ClaimStatus.Submitted, Submit(incidentDate: new DateOnly(2026, 12, day)).Status);
 
     [Theory]
     [InlineData("", "Description")]
