@@ -65,6 +65,31 @@ public class ClaimRuleTests
         Assert.Throws<BusinessRuleException>(() => Submit(description: new string('x', Claim.MaxTextLength + 1)));
 
     [Fact]
+    public void Submit_refuses_a_NUL_character_in_text()
+    {
+        var ex = Assert.Throws<BusinessRuleException>(() => Submit(description: "Broken\0glass"));
+        Assert.Equal("description", ex.Field);
+    }
+
+    [Fact]
+    public void Officer_and_claimant_text_refuses_NUL_and_overlong_values()
+    {
+        var tooLong = new string('x', Claim.MaxTextLength + 1);
+        Assert.Throws<BusinessRuleException>(() => UnderReview().RequestInformation(Officer, "Why\0?", Now));
+        Assert.Throws<BusinessRuleException>(() => UnderReview().RequestInformation(Officer, tooLong, Now));
+        Assert.Throws<BusinessRuleException>(() => UnderReview().Reject(Officer, tooLong, Now));
+        var claim = AwaitingInformation();
+        Assert.Throws<BusinessRuleException>(() => claim.ProvideInformation(Claimant, claim.OpenInformationRequest!.Id, tooLong, Now));
+    }
+
+    [Fact]
+    public void Managers_and_claimants_cannot_settle()
+    {
+        Assert.Throws<NotAllowedException>(() => Approved().Settle(Manager, Now));
+        Assert.Throws<NotAllowedException>(() => Approved().Settle(Claimant, Now));
+    }
+
+    [Fact]
     public void Submit_requires_the_claimant_to_hold_the_policy() =>
         Assert.Throws<BusinessRuleException>(() => Submit(claimant: OtherClaimant));
 

@@ -286,5 +286,8 @@ public class Claim
             throw new BusinessRuleException(field, $"{label} is required.");
         if (value.Length > MaxTextLength)
             throw new BusinessRuleException(field, $"{label} must be at most {MaxTextLength} characters.");
+        // Postgres text can't hold NUL characters; refuse them here instead of failing at save time.
+        if (value.Contains('\0'))
+            throw new BusinessRuleException(field, $"{label} contains an invalid character.");
     }
 }
