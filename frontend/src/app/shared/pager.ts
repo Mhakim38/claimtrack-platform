@@ -4,7 +4,8 @@ import { Component, computed, input, output } from '@angular/core';
 @Component({
   selector: 'ct-pager',
   template: `
-    @if (totalCount() > pageSize()) {
+    <!-- Also shown past page 1 when it is empty (rows assigned away), so the user can go back. -->
+    @if (totalCount() > pageSize() || page() > 1) {
       <nav class="pager" aria-label="Pages">
         <button type="button" class="btn" [disabled]="page() <= 1" (click)="go.emit(page() - 1)">Previous</button>
         <span>Page {{ page() }} of {{ pages() }} ({{ totalCount() }} claims)</span>
