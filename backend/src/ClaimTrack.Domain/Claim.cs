@@ -93,7 +93,8 @@ public class Claim
             IncidentLocation = incidentLocation.Trim(),
             Description = description.Trim(),
             EstimatedLoss = estimatedLoss,
-            ReserveAmount = estimatedLoss, // until an officer sets a reserve
+            // Until an officer sets one: the estimate, but never more than the policy can pay.
+            ReserveAmount = Math.Min(estimatedLoss, policy.SumInsured),
             Status = ClaimStatus.Submitted,
             SubmittedAt = now,
         };
@@ -124,6 +125,8 @@ public class Claim
         if (amount < 0)
             throw new BusinessRuleException("amount", "Reserve cannot be negative.");
         RequireMoney(amount, "amount", "Reserve");
+        if (amount > SumInsured)
+            throw new BusinessRuleException("amount", $"Reserve cannot exceed the sum insured ({Money(SumInsured)} {Currency}).");
 
         ReserveAmount = amount;
         Record(ClaimEventTypes.ReserveSet, officer, now, $"Reserve set to {Money(amount)} {Currency}", new ReserveSetData(amount, Currency));
@@ -209,10 +212,13 @@ public class Claim
         Record(ClaimEventTypes.ClaimRejected, officer, now, $"Rejected: {RejectionReason}", new ClaimRejectedData(RejectionReason));
     }
 
-    /// <summary>What the insurer may still have to pay on this claim (docs/domain.md, "Liability exposure").</summary>
+    /// <summary>
+    /// What the insurer may still have to pay on this claim (docs/domain.md, "Liability exposure").
+    /// Never more than the sum insured: the estimate is the claimant's view, exposure is the maximum payable.
+    /// </summary>
     public decimal OutstandingLiability() => Status switch
     {
-        ClaimStatus.Submitted => EstimatedLoss,
+        ClaimStatus.Submitted => Math.Min(EstimatedLoss, SumInsured),
         ClaimStatus.UnderReview or ClaimStatus.AwaitingInformation => ReserveAmount,
         ClaimStatus.Approved => ApprovedAmount ?? 0,
         _ => 0,

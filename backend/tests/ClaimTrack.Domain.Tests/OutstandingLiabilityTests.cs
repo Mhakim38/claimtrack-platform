@@ -10,6 +10,21 @@ public class OutstandingLiabilityTests
         Assert.Equal(EstimatedLoss, Submitted().OutstandingLiability());
 
     [Fact]
+    public void Submitted_is_capped_at_the_sum_insured() =>
+        Assert.Equal(MotorPolicy.SumInsured, SubmittedWithEstimate(80_000m).OutstandingLiability());
+
+    [Fact]
+    public void Under_review_with_a_large_estimate_is_capped_at_the_sum_insured()
+    {
+        var claim = SubmittedWithEstimate(80_000m);
+        claim.Assign(Officer, Now);
+        Assert.Equal(MotorPolicy.SumInsured, claim.OutstandingLiability());
+    }
+
+    private static Claim SubmittedWithEstimate(decimal estimate) => Claim.Submit(
+        Claimant, MotorPolicy, "CLM-MY-2026-000099", new DateOnly(2026, 11, 28), "Ipoh", "Total loss.", estimate, Now);
+
+    [Fact]
     public void Under_review_uses_the_reserve_which_starts_at_the_estimate() =>
         Assert.Equal(EstimatedLoss, UnderReview().OutstandingLiability());
 

@@ -157,6 +157,32 @@ public class ClaimRuleTests
         Assert.Equal(ClaimStatus.Submitted, Submit(estimatedLoss: Claim.MaxAmount).Status);
     }
 
+    // ---- Caps at the sum insured (50,000 on the fixture policy) ----
+
+    [Fact]
+    public void SetReserve_cannot_exceed_the_sum_insured()
+    {
+        var claim = UnderReview();
+        var ex = Assert.Throws<BusinessRuleException>(() => claim.SetReserve(Officer, MotorPolicy.SumInsured + 0.01m, Now));
+        Assert.Equal("amount", ex.Field);
+    }
+
+    [Fact]
+    public void SetReserve_allows_exactly_the_sum_insured()
+    {
+        var claim = UnderReview();
+        claim.SetReserve(Officer, MotorPolicy.SumInsured, Now);
+        Assert.Equal(MotorPolicy.SumInsured, claim.ReserveAmount);
+    }
+
+    [Fact]
+    public void An_estimate_above_the_sum_insured_is_kept_but_the_starting_reserve_is_capped()
+    {
+        var claim = Submit(estimatedLoss: 80_000m);
+        Assert.Equal(80_000m, claim.EstimatedLoss);
+        Assert.Equal(MotorPolicy.SumInsured, claim.ReserveAmount);
+    }
+
     // ---- Information requests ----
 
     [Fact]
