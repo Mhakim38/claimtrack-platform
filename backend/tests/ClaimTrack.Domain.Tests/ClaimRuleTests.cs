@@ -1,0 +1,160 @@
+using static ClaimTrack.Domain.Tests.ClaimFixture;
+
+namespace ClaimTrack.Domain.Tests;
+
+/// <summary>Input rules (422) and who-may-act rules (403).</summary>
+public class ClaimRuleTests
+{
+    // ---- Submit ----
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Submit_requires_a_positive_estimated_loss(decimal loss) =>
+        Assert.Throws<BusinessRuleException>(() => Submit(estimatedLoss: loss));
+
+    [Fact]
+    public void Submit_allows_an_estimate_above_the_sum_insured() =>
+        Assert.Equal(ClaimStatus.Submitted, Submit(estimatedLoss: MotorPolicy.SumInsured * 2).Status);
+
+    [Fact]
+    public void Submit_rejects_an_incident_date_in_the_future() =>
+        Assert.Throws<BusinessRuleException>(() => Submit(incidentDate: new DateOnly(2026, 12, 2)));
+
+    [Fact]
+    public void Submit_allows_an_incident_today() =>
+        Assert.Equal(ClaimStatus.Submitted, Submit(incidentDate: new DateOnly(2026, 12, 1)).Status);
+
+    [Theory]
+    [InlineData("", "Description")]
+    [InlineData("   ", "Description")]
+    [InlineData("Somewhere", "")]
+    public void Submit_requires_location_and_description(string location, string description) =>
+        Assert.Throws<BusinessRuleException>(() => Submit(location: location, description: description));
+
+    [Fact]
+    public void Submit_rejects_an_overlong_description() =>
+        Assert.Throws<BusinessRuleException>(() => Submit(description: new string('x', Claim.MaxTextLength + 1)));
+
+    [Fact]
+    public void Submit_requires_the_claimant_to_hold_the_policy() =>
+        Assert.Throws<BusinessRuleException>(() => Submit(claimant: OtherClaimant));
+
+    [Fact]
+    public void Submit_is_only_for_claimants() =>
+        Assert.Throws<NotAllowedException>(() => Submit(claimant: Officer));
+
+    // ---- Officer actions: values ----
+
+    [Fact]
+    public void SetReserve_rejects_a_negative_amount()
+    {
+        var claim = UnderReview();
+        Assert.Throws<BusinessRuleException>(() => claim.SetReserve(Officer, -0.01m, Now));
+        Assert.Equal(EstimatedLoss, claim.ReserveAmount);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(50_000.01)]
+    public void Approve_requires_more_than_zero_and_at_most_the_sum_insured(decimal amount)
+    {
+        var claim = UnderReview();
+        Assert.Throws<BusinessRuleException>(() => claim.Approve(Officer, amount, MotorPolicy, Now));
+        Assert.Equal(ClaimStatus.UnderReview, claim.Status);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void RequestInformation_requires_a_question(string question) =>
+        Assert.Throws<BusinessRuleException>(() => UnderReview().RequestInformation(Officer, question, Now));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void Reject_requires_a_reason(string reason) =>
+        Assert.Throws<BusinessRuleException>(() => UnderReview().Reject(Officer, reason, Now));
+
+    [Fact]
+    public void ProvideInformation_requires_a_response()
+    {
+        var claim = AwaitingInformation();
+        Assert.Throws<BusinessRuleException>(() => claim.ProvideInformation(Claimant, claim.OpenInformationRequest!.Id, " ", Now));
+    }
+
+    // ---- Information requests ----
+
+    [Fact]
+    public void Only_one_information_request_can_be_open_at_a_time()
+    {
+        // While a request is open the claim is AwaitingInformation, so asking again is refused.
+        var claim = AwaitingInformation();
+        Assert.Throws<InvalidTransitionException>(() => claim.RequestInformation(Officer, "Another?", Now));
+        Assert.Single(claim.InformationRequests);
+    }
+
+    [Fact]
+    public void ProvideInformation_must_answer_the_open_request()
+    {
+        var claim = AwaitingInformation();
+        Assert.Throws<InvalidTransitionException>(() => claim.ProvideInformation(Claimant, Guid.NewGuid(), "Answer", Now));
+    }
+
+    // ---- Who may act ----
+
+    [Fact]
+    public void Only_the_owning_claimant_can_respond()
+    {
+        var claim = AwaitingInformation();
+        var requestId = claim.OpenInformationRequest!.Id;
+        Assert.Throws<NotAllowedException>(() => claim.ProvideInformation(OtherClaimant, requestId, "Answer", Now));
+        Assert.Throws<NotAllowedException>(() => claim.ProvideInformation(Officer, requestId, "Answer", Now));
+    }
+
+    public static TheoryData<string> OfficerActions => ["reserve", "request", "approve", "reject"];
+
+    [Theory, MemberData(nameof(OfficerActions))]
+    public void Officer_actions_after_assignment_are_for_the_assigned_officer_only(string action)
+    {
+        var claim = UnderReview();
+        Assert.Throws<NotAllowedException>(() => Act(claim, action, OtherOfficer));
+    }
+
+    [Fact]
+    public void Settle_is_for_the_assigned_officer_only() =>
+        Assert.Throws<NotAllowedException>(() => Approved().Settle(OtherOfficer, Now));
+
+    [Theory, MemberData(nameof(OfficerActions))]
+    public void Managers_and_claimants_cannot_do_officer_actions(string action)
+    {
+        Assert.Throws<NotAllowedException>(() => Act(UnderReview(), action, Manager));
+        Assert.Throws<NotAllowedException>(() => Act(UnderReview(), action, Claimant));
+    }
+
+    [Fact]
+    public void Managers_and_claimants_cannot_assign()
+    {
+        Assert.Throws<NotAllowedException>(() => Submitted().Assign(Manager, Now));
+        Assert.Throws<NotAllowedException>(() => Submitted().Assign(Claimant, Now));
+    }
+
+    private static void Act(Claim claim, string action, User actor)
+    {
+        switch (action)
+        {
+            case "reserve": claim.SetReserve(actor, 100m, Now); break;
+            case "request": claim.RequestInformation(actor, "Question?", Now); break;
+            case "approve": claim.Approve(actor, 100m, MotorPolicy, Now); break;
+            case "reject": claim.Reject(actor, "Reason", Now); break;
+            default: throw new ArgumentOutOfRangeException(nameof(action));
+        }
+    }
+
+    private static Claim Submit(
+        User? claimant = null, DateOnly? incidentDate = null, string location = "Kuala Lumpur",
+        string description = "Water damage in the kitchen.", decimal estimatedLoss = 1_000m) =>
+        Claim.Submit(claimant ?? Claimant, MotorPolicy, "CLM-MY-2026-000002", incidentDate ?? new DateOnly(2026, 11, 30),
+            location, description, estimatedLoss, Now);
+}
