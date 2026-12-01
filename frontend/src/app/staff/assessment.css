@@ -1,0 +1,24 @@
+.title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ct-space-3); }
+.title h1 { margin: 0; }
+.sub { margin-top: var(--ct-space-4); }
+.pre { white-space: pre-wrap; margin: 0; }
+.qa { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--ct-space-3); }
+.qa li + li { border-top: 1px solid var(--ct-border); padding-top: var(--ct-space-3); }
+.qa p { margin-bottom: var(--ct-space-1); }
+
+.action { padding-bottom: var(--ct-space-4); margin-bottom: var(--ct-space-4); border-bottom: 1px solid var(--ct-border); }
+.action:last-of-type { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+.action .btn { justify-self: start; }
+.reject { border-top: 2px solid var(--ct-border); padding-top: var(--ct-space-4); }
+.confirm { border: 1px solid var(--ct-border-strong); border-radius: var(--ct-radius); padding: var(--ct-space-3); background: var(--ct-bg); }
+.wide-btn { width: 100%; }
+
+/* One column below 1024px: actions right after the facts. From 1024px: facts 2fr, sticky actions 1fr. */
+.facts-col { display: flex; flex-direction: column; }
+@media (min-width: 1024px) {
+  /* The last row is 1fr so a tall action panel never stretches the gaps between the cards on the left. */
+  .layout:not(.full) .facts-col { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: auto auto auto 1fr;
+                                  column-gap: var(--ct-space-5); align-items: start; }
+  .layout:not(.full) .facts-col > :not(.actions-col) { grid-column: 1; }
+  .layout:not(.full) .actions-col { grid-column: 2; grid-row: 1 / 5; position: sticky; top: var(--ct-space-4); }
+}

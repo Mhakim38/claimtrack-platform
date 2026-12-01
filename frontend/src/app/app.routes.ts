@@ -7,6 +7,8 @@ import { ClaimDetail } from './claimant/claim-detail';
 import { MyClaims } from './claimant/my-claims';
 import { Notifications } from './claimant/notifications';
 import { Report } from './claimant/report';
+import { Assessment } from './staff/assessment';
+import { Queue } from './staff/queue';
 
 /** Signed in → that role's home page; otherwise the picker. */
 const home = () => {
@@ -24,6 +26,14 @@ export const routes: Routes = [
       { path: 'claims/new', component: Report, title: 'Report an incident · ClaimTrack' },
       { path: 'claims/:id', component: ClaimDetail, title: 'Claim · ClaimTrack' },
       { path: 'notifications', component: Notifications, title: 'Notifications · ClaimTrack' },
+    ],
+  },
+  {
+    path: 'staff',
+    canActivate: [roleGuard('Officer', 'Manager')],
+    children: [
+      { path: 'queue', component: Queue, title: 'Work queue · ClaimTrack' },
+      { path: 'claims/:id', component: Assessment, title: 'Claim assessment · ClaimTrack' },
     ],
   },
   { path: '', pathMatch: 'full', redirectTo: home },
