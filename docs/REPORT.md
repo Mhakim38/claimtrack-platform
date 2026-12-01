@@ -21,6 +21,29 @@ A working claims platform that runs locally: `docker compose up`, then the Worke
 
 More screenshots are in the [README](../README.md#screenshots).
 
+## How I allocated the time (and why)
+
+The brief says a well-built backend with a partial frontend beats a rushed attempt at both, so the plan was **backend first,
+and the frontend only once the backend's contract was stable**, with a written cut order if time ran short. Times are from
+the git history (clock started 18:08):
+
+| When | Phase | What it produced |
+|---|---|---|
+| 18:08–18:12 | **Design before code** | Domain model, lifecycle, API and event contracts, two ADRs, scope cuts, all committed before any feature code |
+| 18:12–18:47 | **Backend build** | Kafka infrastructure + Worker (PR #1, 18:29) and the claim domain + API (PR #2, 18:47), built in parallel against the contracts |
+| 18:29–18:58 | **Backend hardening** | Independent reviews and fixes (PR #3), 172 API integration tests on a real Postgres (PR #4), security review (PR #5) |
+| 18:34–19:08 | **Frontend** | Started only after the API was built. Angular app (PR #6), review fixes, an E2E-found money display fix (PR #7) |
+| 19:00– | **Verify and document** | End-to-end run in Chrome (30/30 flows), a fresh-clone build check, README, this report |
+
+**Where the effort went:** most of the build and *all* of the automated testing went into the backend, because that's where the
+business rules, money and concurrency live (331 backend tests). The frontend has no unit tests. It was verified end to end
+in the browser instead, which is a deliberate trade-off. The frontend was never allowed to change the API to suit itself:
+the backend owns the contract.
+
+**The pre-agreed cut order if time ran short** (from the design review): first the manager dashboard UI, then the
+notifications screen. The APIs behind both would stay. In the end nothing had to be cut, because the review panel kept the frontend
+from needing rework.
+
 ## Key decisions (one line each; the reasoning is in `docs/`)
 1. **Two services, not five.** All claim state has one owner (the Api); side effects live in an event consumer. (ADR-001)
 2. **REST for commands that need an answer, Kafka for facts that something happened.** (ADR-002)
