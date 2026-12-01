@@ -37,8 +37,15 @@ from Submitted, UnderReview or AwaitingInformation. Full rules: [`docs/domain.md
 
 ### Prerequisites
 - **.NET SDK 10** (`dotnet --version` → 10.x)
-- **Node.js 20+** and npm
-- **Docker** with Compose (Docker Desktop, Colima or similar)
+- **Node.js 22.12+ or 24 LTS** and npm (required by Angular 21)
+- **Docker** with Compose (Docker Desktop, Colima or similar). With Colima, run `colima start` first, and use
+  `docker-compose` (with a hyphen) wherever this guide says `docker compose`.
+- Free local ports: **5080** (API), **5433** (Postgres), **9092** (Kafka), **4200** (frontend). The first run downloads the container images.
+
+```bash
+git clone https://github.com/Mhakim38/claimtrack-platform.git
+cd claimtrack-platform
+```
 
 ### 1. Start Postgres and Kafka
 ```bash
@@ -79,9 +86,11 @@ Open http://localhost:4200 and **sign in as** a seeded user:
 Tip: sign-in is per browser tab, so you can run a claimant tab and an officer tab side by side.
 
 ### Reset the demo data
+Stop the Worker and the API first, then:
 ```bash
-docker compose down -v && docker compose up -d
+docker compose down -v && docker compose up -d     # wait until both are healthy
 ```
+Then start the Worker, then the API again (they recreate their tables and the API re-seeds).
 
 ## Tests
 
@@ -89,6 +98,8 @@ docker compose down -v && docker compose up -d
 cd backend
 dotnet test                 # Domain, Worker and API integration tests
 ```
+The automated tests are on the backend, where the business rules live. The frontend was verified with end-to-end
+runs in the browser (claimant on phone width, staff on desktop).
 The API integration tests start a throwaway PostgreSQL with **Testcontainers**, so Docker must be running.
 On **Colima**, set these first:
 ```bash
