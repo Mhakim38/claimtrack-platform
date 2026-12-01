@@ -1,0 +1,9 @@
+section { margin-bottom: var(--ct-space-6); }
+.backlog { font-size: var(--ct-text-lg); }
+.currency-cards { list-style: none; margin: 0 0 var(--ct-space-2); padding: 0; display: grid; gap: var(--ct-space-3);
+                  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.currency-cards .card { display: grid; gap: var(--ct-space-1); margin: 0; }
+.code { font-weight: 700; color: var(--ct-muted); font-size: var(--ct-text-sm); }
+.amount { font-weight: 700; font-size: var(--ct-text-xl); font-variant-numeric: tabular-nums; }
+h3 { margin-top: var(--ct-space-5); }
+tbody th { font-weight: 700; border-bottom: 1px solid var(--ct-border); }

@@ -1,0 +1,132 @@
+<a class="back-link" routerLink="/my/claims">&lt; My claims</a>
+
+<p class="sr-only" role="status">{{ statusAnnouncement() }}</p>
+
+@if (page.notFound()) {
+  <h1>Claim not found</h1>
+  <div class="card">
+    <p>We could not find that claim.</p>
+    <a routerLink="/my/claims">Back to My claims</a>
+  </div>
+} @else {
+  <ct-state [loading]="page.loading()" loadingText="Loading claim..." [error]="page.loadError()" (retry)="page.refresh()" />
+
+  @if (claim(); as c) {
+    <div class="page-head">
+      <h1>{{ c.claimNumber }}</h1>
+      <ct-status-badge [status]="c.status" />
+    </div>
+    <div class="stamp-row">
+      <ct-refresh-stamp [updatedAt]="page.updatedAt()" [disabled]="editing()"
+                        [pausedNote]="editing() ? 'Auto-refresh paused while you edit' : null" (refresh)="page.refresh()" />
+    </div>
+
+    @if (flash(); as f) {
+      <ct-banner #flashBanner kind="info" [dismissible]="true" (dismissed)="flash.set(null)"><p>{{ f }}</p></ct-banner>
+    }
+    @if (page.pollFailed()) {
+      <ct-banner kind="info"><p>Could not refresh. Showing data from {{ lastGoodTime() }}.</p></ct-banner>
+    }
+
+    @if (conflict(); as p) {
+      <ct-banner #conflictBanner kind="error" [dismissible]="true" (dismissed)="conflict.set(null)">
+        @if (isServerProblem(p)) {
+          <p><strong>Something went wrong. Your answer may not have been sent.</strong></p>
+        } @else {
+          <p><strong>Your answer was not sent.</strong></p>
+          @if (p.detail) { <p>{{ p.detail }}</p> }
+        }
+        @if (reloaded() === true) {
+          <p>The claim has been reloaded. Check it before trying again.</p>
+        } @else if (reloaded() === false) {
+          <p>The claim could not be reloaded. Use Refresh before trying again.</p>
+        }
+        @if (unsentText(); as t) { <p class="unsent">Your unsent text: {{ t }}</p> }
+      </ct-banner>
+    }
+
+    @if (openRequest(); as r) {
+      <section class="banner banner-action action-card" aria-labelledby="action-title">
+        <h2 id="action-title" class="eyebrow">Action needed</h2>
+        <p class="hint">Question from claims team, {{ r.askedAt | ctDate }}</p>
+        <p class="question">"{{ r.question }}"</p>
+        <form (ngSubmit)="sendAnswer(r.id)" novalidate>
+          <div class="field">
+            <label for="answer">Your answer</label>
+            <textarea id="answer" name="answer" rows="4" maxlength="2000" [disabled]="sending()"
+                      [ngModel]="answer()" (ngModelChange)="answer.set($event)"
+                      [attr.aria-invalid]="!!answerError()" aria-describedby="answer-err"></textarea>
+            @if (answerError(); as m) { <p class="field-error" id="answer-err">{{ m }}</p> }
+          </div>
+          <button type="submit" class="btn btn-primary full-phone" [disabled]="sending()">
+            {{ sending() ? 'Sending...' : 'Send answer' }}
+          </button>
+        </form>
+      </section>
+    }
+
+    @if (c.status === 'Approved' || c.status === 'Settled' || c.status === 'Rejected') {
+      <section class="card" aria-labelledby="decision-title">
+        <h2 id="decision-title">Decision</h2>
+        @switch (c.status) {
+          @case ('Approved') { <p class="decision">Approved: {{ c.approvedAmount | money: c.currency }}</p> }
+          @case ('Settled') { <p class="decision">Settled: {{ c.settledAmount | money: c.currency }}</p> }
+          @case ('Rejected') {
+            <p class="decision">Rejected</p>
+            @if (c.rejectionReason) { <p>{{ c.rejectionReason }}</p> }
+          }
+        }
+      </section>
+    }
+
+    <section class="card" aria-labelledby="progress-title">
+      <h2 id="progress-title">Progress</h2>
+      @if (c.status === 'Rejected') {
+        <p><ct-status-badge status="Rejected" /></p>
+      } @else {
+        <ol class="stepper">
+          @for (s of steps; track s.status) {
+            <li [class]="stepState(s.status)" [attr.aria-current]="stepState(s.status) === 'current' ? 'step' : null">
+              {{ s.label }}
+              @if (stepState(s.status) === 'done') { <span class="sr-only">(Done)</span> }
+              @if (s.status === 'UnderReview' && c.status === 'AwaitingInformation') {
+                <span class="step-note">waiting for your answer</span>
+              }
+            </li>
+          }
+        </ol>
+      }
+      <h3>History</h3>
+      <ct-timeline [history]="c.history" [showActor]="false" />
+    </section>
+
+    <section class="card" aria-labelledby="report-title">
+      <h2 id="report-title">Your report</h2>
+      <dl class="facts">
+        <div><dt>Policy</dt><dd>{{ c.policyNumber }}</dd></div>
+        <div><dt>Type</dt><dd>{{ c.type }}</dd></div>
+        <div><dt>Incident date</dt><dd>{{ c.incidentDate | ctDate }}</dd></div>
+        <div><dt>Location</dt><dd>{{ c.incidentLocation }}</dd></div>
+        <div><dt>Estimated loss</dt><dd>{{ c.estimatedLoss | money: c.currency }}</dd></div>
+        <div><dt>Submitted</dt><dd>{{ c.submittedAt | ctDateTime }}</dd></div>
+      </dl>
+      <h3 class="desc-title">What happened</h3>
+      <p class="pre">{{ c.description }}</p>
+    </section>
+
+    @if (answered().length) {
+      <section class="card" aria-labelledby="qa-title">
+        <h2 id="qa-title">Earlier questions and answers</h2>
+        <ul class="qa">
+          @for (r of answered(); track r.id) {
+            <li>
+              <p class="hint">Asked {{ r.askedAt | ctDateTime }}</p>
+              <p><strong>Q:</strong> {{ r.question }}</p>
+              <p><strong>A:</strong> {{ r.response }}</p>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}

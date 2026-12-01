@@ -1,0 +1,43 @@
+:host { display: block; min-height: 100vh; min-height: 100dvh; }
+
+.skip-link { position: absolute; left: -9999px; }
+.skip-link:focus { left: var(--ct-space-2); top: var(--ct-space-2); z-index: 10; background: #fff; padding: var(--ct-space-2); }
+
+.top { background: var(--ct-surface); border-bottom: 1px solid var(--ct-border); }
+.top-inner { max-width: var(--ct-maxw-staff); margin: 0 auto; padding: 0 var(--ct-space-4);
+             display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ct-space-5); }
+.wordmark { font-family: var(--ct-font-head); font-weight: 600; font-size: var(--ct-text-xl);
+            min-height: 56px; display: flex; align-items: center; }
+
+.top-nav { display: flex; gap: var(--ct-space-2); order: 3; width: 100%; }
+.who { display: flex; align-items: center; gap: var(--ct-space-3); margin-left: auto; font-size: var(--ct-text-sm); }
+.name { font-weight: 700; }
+
+.top-nav a, .bottom-nav a { display: flex; align-items: center; justify-content: center; min-height: var(--ct-target);
+  padding: 0 var(--ct-space-3); color: var(--ct-ink); text-decoration: none; font-weight: 700;
+  border-bottom: 3px solid transparent; }
+.top-nav a.active, .bottom-nav a.active { border-bottom-color: var(--ct-primary); color: var(--ct-primary); }
+
+.content { max-width: var(--ct-maxw-staff); margin: 0 auto; padding: var(--ct-space-5) var(--ct-space-4) var(--ct-space-6); }
+:host(.claimant) .content { max-width: var(--ct-maxw-claimant); }
+main:focus { outline: none; }
+
+@media (min-width: 640px) {
+  .content { padding-left: var(--ct-space-5); padding-right: var(--ct-space-5); }
+}
+
+@media (min-width: 768px) {
+  .top-nav { order: 0; width: auto; }
+}
+
+/* Claimant on a phone: links move to a fixed bottom bar. */
+.bottom-nav { display: none; }
+@media (max-width: 767.98px) {
+  :host(.claimant) .top-nav { display: none; }
+  :host(.claimant) .who .hint { display: none; }
+  :host(.claimant) main { padding-bottom: calc(var(--ct-bottomnav) + env(safe-area-inset-bottom)); }
+  :host(.claimant) .bottom-nav { display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; left: 0; right: 0; bottom: 0;
+    height: calc(var(--ct-bottomnav) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+    background: var(--ct-surface); border-top: 1px solid var(--ct-border); z-index: 5; }
+  .bottom-nav a { font-size: var(--ct-text-xs); min-height: var(--ct-bottomnav); padding: 0 var(--ct-space-1); text-align: center; }
+}

@@ -1,0 +1,108 @@
+<div class="page-head">
+  <h1>Work queue</h1>
+  <ct-refresh-stamp [updatedAt]="updatedAt()" (refresh)="poll.next()" />
+</div>
+
+@if (actionError(); as p) {
+  <ct-banner #actionBanner kind="error" [dismissible]="true" (dismissed)="actionError.set(null)">
+    @if (isServerProblem(p)) {
+      <p><strong>Something went wrong. Your action may not have been applied.</strong></p>
+    } @else if (p.status === 403) {
+      <p><strong>You are not allowed to do this.</strong></p>
+    } @else {
+      <p><strong>Your action was not applied.</strong></p>
+      @if (p.detail) { <p>{{ p.detail }}</p> }
+    }
+    <p>The list has been reloaded.</p>
+  </ct-banner>
+}
+@if (pollFailed()) {
+  <ct-banner kind="info"><p>Could not refresh. Showing data from {{ lastGoodTime() }}.</p></ct-banner>
+}
+
+<div class="tabs" role="group" aria-label="Which claims">
+  @for (t of tabs(); track t.id) {
+    <button type="button" class="tab" [attr.aria-pressed]="tab() === t.id" (click)="selectTab(t.id)">{{ t.label }}</button>
+  }
+</div>
+
+<div class="filters">
+  @if (tab() !== 'unassigned') {
+    <div class="field">
+      <label for="f-status">Status</label>
+      <select id="f-status" (change)="setParams({ status: $any($event.target).value || null })">
+        <option value="">All</option>
+        @for (s of statuses; track s) { <option [value]="s" [selected]="status() === s">{{ s | statusLabel }}</option> }
+      </select>
+    </div>
+  }
+  <div class="field">
+    <label for="f-market">Market</label>
+    <select id="f-market" (change)="setParams({ market: $any($event.target).value || null })">
+      <option value="">All</option>
+      @for (m of markets; track m) { <option [value]="m" [selected]="market() === m">{{ m }}</option> }
+    </select>
+  </div>
+  <div class="field">
+    <label for="f-type">Type</label>
+    <select id="f-type" (change)="setParams({ type: $any($event.target).value || null })">
+      <option value="">All</option>
+      @for (t of types; track t) { <option [value]="t" [selected]="type() === t">{{ t }}</option> }
+    </select>
+  </div>
+  @if (filtersOn()) {
+    <button type="button" class="btn clear" (click)="clearFilters()">Clear filters</button>
+  }
+</div>
+
+<ct-state [loading]="loading()" loadingText="Loading claims..." [error]="loadError()"
+          [empty]="data()?.items?.length === 0" (retry)="poll.next()">
+  <p>{{ emptyText() }}</p>
+  @if (filtersOn()) { <button type="button" class="btn" (click)="clearFilters()">Clear filters</button> }
+</ct-state>
+
+@if (data(); as d) {
+  @if (d.items.length) {
+    <div class="table-wrap">
+      <table class="queue">
+        <thead>
+          <tr>
+            <th scope="col">Claim no.</th>
+            <th scope="col">Status</th>
+            <th scope="col" class="wide">Claimant</th>
+            <th scope="col">Officer</th>
+            <th scope="col">Type</th>
+            <th scope="col" class="wide">Market</th>
+            <th scope="col" class="num">Est. loss</th>
+            <th scope="col" class="wide">Submitted</th>
+            @if (isOfficer()) { <th scope="col"><span class="sr-only">Actions</span></th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of d.items; track c.id) {
+            <tr>
+              <td data-label="Claim no."><a [routerLink]="['/staff/claims', c.id]">{{ c.claimNumber }}</a></td>
+              <td data-label="Status"><ct-status-badge [status]="c.status" /></td>
+              <td data-label="Claimant" class="wide">{{ c.claimantName }}</td>
+              <td data-label="Officer">{{ c.assignedOfficerName ?? '-' }}</td>
+              <td data-label="Type">{{ c.type }}</td>
+              <td data-label="Market" class="wide">{{ c.market }}</td>
+              <td data-label="Est. loss" class="num">{{ c.estimatedLoss | money: c.currency }}</td>
+              <td data-label="Submitted" class="wide">{{ c.submittedAt | ctDate }}</td>
+              @if (isOfficer()) {
+                <td class="act">
+                  @if (c.status === 'Submitted' && !c.assignedOfficerName) {
+                    <button type="button" class="btn btn-sm" [disabled]="assigningId() !== null" (click)="assign(c)">
+                      {{ assigningId() === c.id ? 'Saving...' : 'Assign to me' }}
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <ct-pager [page]="d.page" [pageSize]="d.pageSize" [totalCount]="d.totalCount" (go)="setParams({ page: $event }, false)" />
+}

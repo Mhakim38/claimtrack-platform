@@ -1,0 +1,28 @@
+<div class="page-head stack-phone">
+  <h1>My claims</h1>
+  <a class="btn btn-primary" routerLink="/my/claims/new">Report an incident</a>
+</div>
+
+<ct-state [loading]="loading()" loadingText="Loading claims..." [error]="error()"
+          [empty]="data()?.items?.length === 0" (retry)="load()">
+  <p>You have no claims yet.</p>
+  <a class="btn btn-primary" routerLink="/my/claims/new">Report an incident</a>
+</ct-state>
+
+@if (data(); as d) {
+  <ul class="claim-cards">
+    @for (c of d.items; track c.id) {
+      <li>
+        <a class="claim-card" [routerLink]="['/my/claims', c.id]">
+          <span class="row"><strong>{{ c.claimNumber }}</strong> <ct-status-badge [status]="c.status" /></span>
+          <span>{{ c.type }} · incident {{ c.incidentDate | ctDate }}</span>
+          <span>Estimated loss {{ c.estimatedLoss | money: c.currency }}</span>
+          @if (c.status === 'AwaitingInformation') {
+            <span class="accent-text">Action needed: answer a question</span>
+          }
+        </a>
+      </li>
+    }
+  </ul>
+  <ct-pager [page]="d.page" [pageSize]="d.pageSize" [totalCount]="d.totalCount" (go)="load($event)" />
+}

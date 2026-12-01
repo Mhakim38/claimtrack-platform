@@ -1,0 +1,198 @@
+<a class="back-link" routerLink="/staff/queue">&lt; Work queue</a>
+
+@if (page.notFound()) {
+  <h1>Claim not found</h1>
+  <div class="card"><p>Claim not found.</p><a routerLink="/staff/queue">Back to the work queue</a></div>
+} @else {
+  <ct-state [loading]="page.loading()" loadingText="Loading claim..." [error]="page.loadError()" (retry)="page.refresh()" />
+
+  @if (claim(); as c) {
+    <div class="page-head">
+      <div class="title"><h1>{{ c.claimNumber }}</h1> <ct-status-badge [status]="c.status" /></div>
+      <ct-refresh-stamp [updatedAt]="page.updatedAt()" [disabled]="editing()"
+                        [pausedNote]="editing() ? 'Auto-refresh paused while you edit' : null" (refresh)="page.refresh()" />
+    </div>
+
+    @if (page.pollFailed()) {
+      <ct-banner kind="info"><p>Could not refresh. Showing data from {{ lastGoodTime() }}.</p></ct-banner>
+    }
+
+    <div class="layout" [class.full]="!canAct()">
+      <div class="facts-col">
+        @if (!canAct()) {
+          <div class="banner banner-info" role="note"><p>View only: claim actions are for officers.</p></div>
+        }
+        <section class="card" aria-labelledby="facts-title">
+          <h2 id="facts-title">Claim facts</h2>
+          <dl class="facts">
+            <div><dt>Claimant</dt><dd>{{ c.claimantName }}</dd></div>
+            <div><dt>Policy</dt><dd>{{ c.policyNumber }}</dd></div>
+            <div><dt>Type</dt><dd>{{ c.type }}</dd></div>
+            <div><dt>Market</dt><dd>{{ c.market }}</dd></div>
+            <div><dt>Sum insured</dt><dd>{{ c.sumInsured | money: c.currency }}</dd></div>
+            <div><dt>Incident date</dt><dd>{{ c.incidentDate | ctDate }}</dd></div>
+            <div><dt>Location</dt><dd>{{ c.incidentLocation }}</dd></div>
+            <div><dt>Officer</dt><dd>{{ c.assignedOfficerName ?? '-' }}</dd></div>
+            <div><dt>Estimated loss</dt><dd>{{ c.estimatedLoss | money: c.currency }}</dd></div>
+            <div><dt>Reserve</dt><dd>{{ c.reserveAmount | money: c.currency }}</dd></div>
+            <div><dt>Approved</dt><dd>{{ c.approvedAmount | money: c.currency }}</dd></div>
+            @if (c.settledAmount !== null) { <div><dt>Settled</dt><dd>{{ c.settledAmount | money: c.currency }}</dd></div> }
+            <div><dt>Submitted</dt><dd>{{ c.submittedAt | ctDateTime }}</dd></div>
+            @if (c.rejectionReason) { <div><dt>Rejection reason</dt><dd>{{ c.rejectionReason }}</dd></div> }
+          </dl>
+          <h3 class="sub">Description</h3>
+          <p class="pre">{{ c.description }}</p>
+        </section>
+
+        @if (canAct()) {
+          <aside class="actions-col card" aria-labelledby="actions-title">
+            <h2 id="actions-title">Actions</h2>
+
+            @if (failure(); as p) {
+              <ct-banner #failureBanner kind="error" [dismissible]="true" (dismissed)="failure.set(null)">
+                <p><strong>{{ failureTitle(p) }}</strong></p>
+                @if (p.detail && p.status !== 403) { <p>{{ p.detail }}</p> }
+                @if (reloaded() === true) {
+                  <p>The claim has been reloaded. Check it before trying again.</p>
+                } @else if (reloaded() === false) {
+                  <p>The claim could not be reloaded. Use Refresh before trying again.</p>
+                }
+                @if (unsentText(); as t) { <p class="pre">Your unsent text: {{ t }}</p> }
+              </ct-banner>
+            }
+            @if (flash(); as f) {
+              <ct-banner #flashBanner kind="info" [dismissible]="true" (dismissed)="flash.set(null)"><p>{{ f }}</p></ct-banner>
+            }
+
+            @if (closed()) {
+              <p>This claim is closed.</p>
+            } @else if (!anyAction()) {
+              <p>Assigned to {{ c.assignedOfficerName }}. Only the assigned officer can act.</p>
+            } @else {
+              @if (c.status === 'AwaitingInformation') {
+                <p class="hint">Waiting for the claimant's answer.</p>
+              }
+
+              @if (available().assign) {
+                <div class="action">
+                  <button id="assign-btn" type="button" class="btn btn-primary wide-btn" [disabled]="busy() !== null" (click)="assign()">
+                    {{ busy() === 'assign' ? 'Saving...' : 'Assign to me' }}
+                  </button>
+                </div>
+              }
+
+              @if (available().reserve) {
+                <div class="action field">
+                  <label for="reserve-input">Reserve</label>
+                  <div class="money-input">
+                    <span aria-hidden="true">{{ c.currency }}</span>
+                    <input id="reserve-input" type="text" inputmode="decimal" autocomplete="off" [ngModel]="reserve()" (ngModelChange)="reserve.set($event)"
+                           [attr.aria-invalid]="!!errors().reserve" aria-describedby="reserve-err">
+                  </div>
+                  @if (errors().reserve; as m) { <p class="field-error" id="reserve-err">{{ m }}</p> }
+                  <button id="reserve-btn" type="button" class="btn" [disabled]="busy() !== null" (click)="setReserve()">
+                    {{ busy() === 'reserve' ? 'Saving...' : 'Set reserve' }}
+                  </button>
+                </div>
+              }
+
+              @if (available().approve) {
+                <div class="action field">
+                  <label for="approve-input">Approve</label>
+                  <div class="money-input">
+                    <span aria-hidden="true">{{ c.currency }}</span>
+                    <input id="approve-input" type="text" inputmode="decimal" autocomplete="off" [ngModel]="approveAmount()" (ngModelChange)="approveAmount.set($event)"
+                           [disabled]="confirming() === 'approve'" [attr.aria-invalid]="!!errors().approve" aria-describedby="approve-hint approve-err">
+                  </div>
+                  <p class="hint" id="approve-hint">Max {{ c.sumInsured | money: c.currency }}</p>
+                  @if (errors().approve; as m) { <p class="field-error" id="approve-err">{{ m }}</p> }
+                  @if (confirming() === 'approve') {
+                    <ng-container *ngTemplateOutlet="confirmBox" />
+                  } @else {
+                    <button id="approve-btn" type="button" class="btn btn-primary" [disabled]="busy() !== null || confirming() !== null" (click)="openConfirm('approve', $event)">Approve</button>
+                  }
+                </div>
+              }
+
+              @if (available().ask) {
+                <div class="action field">
+                  <label for="ask-input">Ask claimant</label>
+                  <textarea id="ask-input" rows="3" maxlength="2000" [ngModel]="question()" (ngModelChange)="question.set($event)"
+                            [attr.aria-invalid]="!!errors().ask" aria-describedby="ask-err"></textarea>
+                  @if (errors().ask; as m) { <p class="field-error" id="ask-err">{{ m }}</p> }
+                  <button id="ask-btn" type="button" class="btn" [disabled]="busy() !== null" (click)="ask()">
+                    {{ busy() === 'ask' ? 'Saving...' : 'Send request' }}
+                  </button>
+                </div>
+              }
+
+              @if (available().settle) {
+                <div class="action">
+                  <p>Approved amount: <strong>{{ c.approvedAmount | money: c.currency }}</strong></p>
+                  @if (confirming() === 'settle') {
+                    <ng-container *ngTemplateOutlet="confirmBox" />
+                  } @else {
+                    <button id="settle-btn" type="button" class="btn btn-primary" [disabled]="busy() !== null" (click)="openConfirm('settle', $event)">Mark as settled</button>
+                  }
+                </div>
+              }
+
+              @if (available().reject) {
+                <div class="action field reject">
+                  <label for="reject-input">Reject</label>
+                  <textarea id="reject-input" rows="3" maxlength="2000" [ngModel]="reason()" (ngModelChange)="reason.set($event)"
+                            [disabled]="confirming() === 'reject'" placeholder="Reason" [attr.aria-invalid]="!!errors().reject" aria-describedby="reject-err"></textarea>
+                  @if (errors().reject; as m) { <p class="field-error" id="reject-err">{{ m }}</p> }
+                  @if (confirming() === 'reject') {
+                    <ng-container *ngTemplateOutlet="confirmBox" />
+                  } @else {
+                    <button id="reject-btn" type="button" class="btn btn-danger" [disabled]="busy() !== null || confirming() !== null" (click)="openConfirm('reject', $event)">Reject claim</button>
+                  }
+                </div>
+              }
+            }
+
+            <ng-template #confirmBox>
+              @if (confirming(); as action) {
+                <div class="confirm">
+                  <p id="confirm-text">{{ confirmText(action, c) }}</p>
+                  <div class="btn-row">
+                    <button id="confirm-btn" type="button" [class]="action === 'reject' ? 'btn btn-danger' : 'btn btn-primary'"
+                            aria-describedby="confirm-text" [disabled]="busy() !== null" (click)="confirm()">
+                      {{ busy() ? 'Saving...' : 'Confirm' }}
+                    </button>
+                    <button type="button" class="btn" [disabled]="busy() !== null" (click)="cancelConfirm()">Cancel</button>
+                  </div>
+                </div>
+              }
+            </ng-template>
+          </aside>
+        }
+
+        <section class="card" aria-labelledby="ir-title">
+          <h2 id="ir-title">Information requests</h2>
+          @if (c.informationRequests.length === 0) {
+            <p class="hint">No information requested.</p>
+          } @else {
+            <ul class="qa">
+              @for (r of c.informationRequests; track r.id) {
+                <li>
+                  <p class="hint">Asked {{ r.askedAt | ctDateTime }} · {{ r.status }}</p>
+                  <p><strong>Q:</strong> {{ r.question }}</p>
+                  @if (r.response) {
+                    <p><strong>A:</strong> {{ r.response }} <span class="hint">({{ r.respondedAt | ctDateTime }})</span></p>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="card" aria-labelledby="history-title">
+          <h2 id="history-title">History</h2>
+          <ct-timeline [history]="c.history" />
+        </section>
+      </div>
+    </div>
+  }
+}
