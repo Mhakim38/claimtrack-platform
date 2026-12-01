@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using ClaimTrack.Api.Auth;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClaimTrack.Api.Notifications;
@@ -17,17 +19,18 @@ public static class NotificationEndpoints
     public static IEndpointRouteBuilder MapNotificationEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/v1/notifications", GetOwnAsync)
+            .WithTags("Notifications")
+            .RequireAuthorization(Policies.Claimant) // unknown user → 401, staff → 403
             .Produces<List<NotificationResponse>>()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
         return app;
     }
 
     private static async Task<IResult> GetOwnAsync(
-        HttpRequest request, NotificationsReadDbContext db, CancellationToken ct)
+        ClaimsPrincipal user, NotificationsReadDbContext db, CancellationToken ct)
     {
-        // TEMPORARY: replace with the Api's shared caller lookup, which also rejects unknown users.
-        if (!Guid.TryParse(request.Headers["X-User-Id"], out var userId))
-            return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Missing or invalid X-User-Id.");
+        var userId = user.GetUserId();
 
         // Filtering on the caller's id means nobody can read another user's notifications.
         var notifications = await db.Notifications

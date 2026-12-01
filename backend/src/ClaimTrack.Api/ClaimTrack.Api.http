@@ -1,6 +1,129 @@
-@ClaimTrack.Api_HostAddress = http://localhost:5221
+# ClaimTrack demo: run the requests top to bottom (VS Code REST Client / Rider / Visual Studio).
+# Seeded users (Development only, fictional): see DevSeeder.cs.
+# Start order: docker-compose up -d → Worker → Api. Browsable API reference: http://localhost:5080/scalar
+@base = http://localhost:5080/api/v1
+@aisyah = 11111111-0000-0000-0000-000000000001
+@daniel = 11111111-0000-0000-0000-000000000002
+@farid = 22222222-0000-0000-0000-000000000001
+@manager = 33333333-0000-0000-0000-000000000001
+@aisyahMotorPolicy = 44444444-0000-0000-0000-000000000001
+@danielExpiredPolicy = 44444444-0000-0000-0000-000000000005
 
-GET {{ClaimTrack.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Who can I sign in as? (no header needed)
+GET {{base}}/users
 
-###
+### Claimant: my policies
+GET {{base}}/policies
+X-User-Id: {{aisyah}}
+
+### 1. Claimant submits a claim  → 201 with id and claim number
+# @name submit
+POST {{base}}/claims
+X-User-Id: {{aisyah}}
+Content-Type: application/json
+
+{
+  "policyId": "{{aisyahMotorPolicy}}",
+  "incidentDate": "2026-11-30",
+  "incidentLocation": "Petaling Jaya, Selangor",
+  "description": "Hit a deep pothole; front tyre and rim damaged.",
+  "estimatedLoss": 2400
+}
+
+### Officer: the unassigned queue
+GET {{base}}/claims?assigned=unassigned
+X-User-Id: {{farid}}
+
+### 2. Officer assigns it to themself (If-Match is optional; sends the version we last saw)
+POST {{base}}/claims/{{submit.response.body.id}}/assign
+X-User-Id: {{farid}}
+If-Match: "1"
+
+### 3. Officer sets a reserve
+PUT {{base}}/claims/{{submit.response.body.id}}/reserve
+X-User-Id: {{farid}}
+Content-Type: application/json
+
+{ "amount": 2000 }
+
+### 4. Officer asks the claimant for information
+# @name ask
+POST {{base}}/claims/{{submit.response.body.id}}/information-requests
+X-User-Id: {{farid}}
+Content-Type: application/json
+
+{ "question": "Please send a photo of the damaged rim." }
+
+### 5. Claimant answers the open request (reserve and ReserveSet history are hidden from claimants)
+POST {{base}}/claims/{{submit.response.body.id}}/information-requests/{{ask.response.body.informationRequests[0].id}}/response
+X-User-Id: {{aisyah}}
+Content-Type: application/json
+
+{ "response": "Photo sent by email this morning." }
+
+### 6. Officer approves (must be > 0 and ≤ the policy's sum insured)
+POST {{base}}/claims/{{submit.response.body.id}}/approve
+X-User-Id: {{farid}}
+Content-Type: application/json
+
+{ "amount": 2200 }
+
+### 7. Officer settles (settled amount = approved amount)
+POST {{base}}/claims/{{submit.response.body.id}}/settle
+X-User-Id: {{farid}}
+
+### 8. Claimant's notifications (written by the Worker from the Kafka events, a second or two later)
+GET {{base}}/notifications
+X-User-Id: {{aisyah}}
+
+### Full detail with history, as the officer sees it
+GET {{base}}/claims/{{submit.response.body.id}}
+X-User-Id: {{farid}}
+
+### ---- Things the API refuses ----
+
+### 409: settling again (Settled is terminal)
+POST {{base}}/claims/{{submit.response.body.id}}/settle
+X-User-Id: {{farid}}
+
+### 404: another claimant can't see this claim (no id probing)
+GET {{base}}/claims/{{submit.response.body.id}}
+X-User-Id: {{daniel}}
+
+### 409: stale If-Match
+POST {{base}}/claims/{{submit.response.body.id}}/reject
+X-User-Id: {{farid}}
+If-Match: "1"
+Content-Type: application/json
+
+{ "reason": "Testing a stale version" }
+
+### 422: incident outside the policy's cover period (expired policy)
+POST {{base}}/claims
+X-User-Id: {{daniel}}
+Content-Type: application/json
+
+{
+  "policyId": "{{danielExpiredPolicy}}",
+  "incidentDate": "2026-11-30",
+  "incidentLocation": "Bangkok",
+  "description": "Dent on the rear door.",
+  "estimatedLoss": 5000
+}
+
+### 403: managers are view-only
+POST {{base}}/claims/{{submit.response.body.id}}/assign
+X-User-Id: {{manager}}
+
+### 401: no X-User-Id
+GET {{base}}/me
+
+### ---- Dashboards (officers and managers) ----
+
+### Workload per officer
+GET {{base}}/dashboard/workload
+X-User-Id: {{manager}}
+
+### Outstanding liability per currency, by market and type
+GET {{base}}/dashboard/exposure
+X-User-Id: {{manager}}
