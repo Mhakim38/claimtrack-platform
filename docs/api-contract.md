@@ -1,7 +1,7 @@
 # API contract (v1)
 
 The backend owns the contract. The running API publishes an OpenAPI document at `/openapi/v1.json`,
-and the Angular client is typed against it. This page is the human-readable version agreed before the build started.
+and the Angular client's TypeScript interfaces are written to match it. This page is the human-readable version agreed before the build started.
 
 Base path: `/api/v1`. JSON throughout. Errors use RFC 7807 `application/problem+json`.
 
