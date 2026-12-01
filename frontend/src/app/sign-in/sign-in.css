@@ -1,0 +1,12 @@
+.wrap { max-width: 480px; margin: 0 auto; padding: var(--ct-space-6) var(--ct-space-4); }
+.wordmark { font-family: var(--ct-font-head); font-weight: 600; font-size: var(--ct-text-xl); margin-bottom: var(--ct-space-5); }
+.group { font-family: var(--ct-font-body); font-size: var(--ct-text-xs); font-weight: 700; letter-spacing: .08em;
+         text-transform: uppercase; color: var(--ct-muted); margin: var(--ct-space-5) 0 var(--ct-space-2); }
+.users { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ct-space-2); }
+.user { width: 100%; min-height: var(--ct-target); display: flex; align-items: center; gap: var(--ct-space-3);
+        padding: var(--ct-space-2) var(--ct-space-4); font: inherit; text-align: left; cursor: pointer;
+        background: var(--ct-surface); color: var(--ct-ink); border: 1px solid var(--ct-border-strong); border-radius: var(--ct-radius); }
+.user:hover { border-color: var(--ct-primary); background: var(--ct-primary-tint); }
+.name { font-weight: 700; flex: 1; }
+.role, .mkt { color: var(--ct-muted); font-size: var(--ct-text-sm); }
+.mkt { min-width: 2.5em; text-align: right; }

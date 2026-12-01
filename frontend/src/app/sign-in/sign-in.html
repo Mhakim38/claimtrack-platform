@@ -1,0 +1,26 @@
+<main class="wrap">
+  <p class="wordmark">ClaimTrack</p>
+  <h1>Sign in as</h1>
+  <p class="hint">Development only. There is no password.</p>
+
+  <ct-state [loading]="loading()" loadingText="Loading users..." [error]="error()" [empty]="users().length === 0" (retry)="load()">
+    No users found. Check that the API has seeded data.
+  </ct-state>
+
+  @if (claimants().length) {
+    <h2 class="group">Claimants</h2>
+    <ul class="users">
+      @for (u of claimants(); track u.id) {
+        <li><button type="button" class="user" (click)="choose(u)"><span class="name">{{ u.name }}</span><span class="mkt">{{ u.market }}</span></button></li>
+      }
+    </ul>
+  }
+  @if (staff().length) {
+    <h2 class="group">Claims staff</h2>
+    <ul class="users">
+      @for (u of staff(); track u.id) {
+        <li><button type="button" class="user" (click)="choose(u)"><span class="name">{{ u.name }}</span><span class="role">{{ u.role }}</span><span class="mkt">{{ u.market }}</span></button></li>
+      }
+    </ul>
+  }
+</main>
