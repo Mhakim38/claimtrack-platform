@@ -29,10 +29,19 @@ export function eventLabel(type: string): string {
   return EVENT_LABELS[type] ?? type;
 }
 
-/** Always shows the currency code, e.g. "MYR 4,500.00". Never add amounts across currencies. */
+/**
+ * Always shows the currency code and 2 decimals, e.g. "MYR 4,500.00" or "IDR 3,500.00".
+ * Two decimals for every currency, like the API (Intl would drop them for IDR). Never add amounts across currencies.
+ */
 export function formatMoney(amount: number | null | undefined, currency: string): string {
   if (amount === null || amount === undefined) return '-';
-  return new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'code' }).format(amount);
+  return new Intl.NumberFormat('en', {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'code',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
 }
 
 /** "1 Dec 2026". Date-only strings (yyyy-MM-dd) are read as calendar dates, not UTC midnight. */
