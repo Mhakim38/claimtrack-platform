@@ -14,8 +14,9 @@ public static class NotificationMessages
         RespectRequiredConstructorParameters = true
     };
 
+    /// <returns>The message, or null when the claimant is not told about this event.</returns>
     /// <exception cref="JsonException">Unknown event type or invalid payload.</exception>
-    public static string For(ClaimEventEnvelope e)
+    public static string? For(ClaimEventEnvelope e)
     {
         var claim = $"claim {e.ClaimNumber}";
 
@@ -26,8 +27,8 @@ public static class NotificationMessages
             case ClaimEventTypes.ClaimAssigned:
                 return $"A claims officer has been assigned to your {claim}.";
             case ClaimEventTypes.ReserveSet:
-                // The reserve is an internal estimate, so the amount is deliberately left out.
-                return $"Your {claim} is being assessed.";
+                // The reserve is the insurer's internal estimate: claimants are not told about it.
+                return null;
             case ClaimEventTypes.InformationRequested:
                 return $"We need more information for your {claim}: {Read<InformationRequestedData>(e).Question}";
             case ClaimEventTypes.InformationProvided:

@@ -21,22 +21,29 @@ public class ClaimEventHandler(NotificationsDbContext db, ILogger<ClaimEventHand
         }
 
         var now = DateTimeOffset.UtcNow;
-        var notification = new Notification
-        {
-            Id = Guid.NewGuid(),
-            UserId = envelope.ClaimantId,
-            ClaimId = envelope.ClaimId,
-            Message = NotificationMessages.For(envelope),
-            CreatedAt = now
-        };
+        var message = NotificationMessages.For(envelope);
 
-        db.Notifications.Add(notification);
+        if (message is not null)
+        {
+            db.Notifications.Add(new Notification
+            {
+                Id = Guid.NewGuid(),
+                UserId = envelope.ClaimantId,
+                ClaimId = envelope.ClaimId,
+                Message = message,
+                CreatedAt = now
+            });
+        }
+
         db.ProcessedEvents.Add(new ProcessedEvent { EventId = envelope.EventId, ProcessedAt = now });
 
         // One SaveChanges = one transaction: both rows are written, or neither.
         await db.SaveChangesAsync(ct);
 
-        // Stands in for sending an email or SMS.
-        logger.LogInformation("Notify user {UserId}: {Message}", notification.UserId, notification.Message);
+        if (message is not null)
+        {
+            // Stands in for sending an email or SMS.
+            logger.LogInformation("Notify user {UserId}: {Message}", envelope.ClaimantId, message);
+        }
     }
 }
