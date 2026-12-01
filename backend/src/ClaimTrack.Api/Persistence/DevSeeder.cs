@@ -24,6 +24,7 @@ public static class DevSeeder
         public static readonly Guid AisyahPropertyId = Guid.Parse("44444444-0000-0000-0000-000000000002");
         public static readonly Guid DanielMotorSg = Guid.Parse("44444444-0000-0000-0000-000000000003");
         public static readonly Guid DanielPropertyHk = Guid.Parse("44444444-0000-0000-0000-000000000004");
+        public static readonly Guid DanielMotorThExpired = Guid.Parse("44444444-0000-0000-0000-000000000005");
     }
 
     public static async Task SeedAsync(ClaimTrackDbContext db, CancellationToken ct = default)
@@ -39,11 +40,18 @@ public static class DevSeeder
         var meiLing = new User(Ids.MeiLing, "Mei Ling Chua", Role.Manager, Market.SG);
         db.Users.AddRange(aisyah, daniel, farid, grace, somchai, meiLing);
 
-        var aisyahMotor = new Policy(Ids.AisyahMotorMy, "POL-MY-M-10001", aisyah.Id, ClaimType.Motor, Market.MY, 80_000m);
-        var aisyahProperty = new Policy(Ids.AisyahPropertyId, "POL-ID-P-20001", aisyah.Id, ClaimType.Property, Market.ID, 1_500_000_000m);
-        var danielMotor = new Policy(Ids.DanielMotorSg, "POL-SG-M-30001", daniel.Id, ClaimType.Motor, Market.SG, 60_000m);
-        var danielProperty = new Policy(Ids.DanielPropertyHk, "POL-HK-P-40001", daniel.Id, ClaimType.Property, Market.HK, 2_000_000m);
-        db.Policies.AddRange(aisyahMotor, aisyahProperty, danielMotor, danielProperty);
+        // Cover periods are relative to today, so the demo keeps working whenever it's run.
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var inForceFrom = today.AddDays(-300);
+        var inForceTo = today.AddDays(65);
+        var aisyahMotor = new Policy(Ids.AisyahMotorMy, "POL-MY-M-10001", aisyah.Id, ClaimType.Motor, Market.MY, 80_000m, inForceFrom, inForceTo);
+        var aisyahProperty = new Policy(Ids.AisyahPropertyId, "POL-ID-P-20001", aisyah.Id, ClaimType.Property, Market.ID, 1_500_000_000m, inForceFrom, inForceTo);
+        var danielMotor = new Policy(Ids.DanielMotorSg, "POL-SG-M-30001", daniel.Id, ClaimType.Motor, Market.SG, 60_000m, inForceFrom, inForceTo);
+        var danielProperty = new Policy(Ids.DanielPropertyHk, "POL-HK-P-40001", daniel.Id, ClaimType.Property, Market.HK, 2_000_000m, inForceFrom, inForceTo);
+        // Expired: submitting a recent incident against it shows the 422 "outside the cover period" in the demo.
+        var danielExpired = new Policy(Ids.DanielMotorThExpired, "POL-TH-M-50001", daniel.Id, ClaimType.Motor, Market.TH, 900_000m,
+            today.AddDays(-500), today.AddDays(-135));
+        db.Policies.AddRange(aisyahMotor, aisyahProperty, danielMotor, danielProperty, danielExpired);
         await db.SaveChangesAsync(ct);
 
         var now = DateTimeOffset.UtcNow;

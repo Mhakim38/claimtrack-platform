@@ -295,9 +295,17 @@ namespace ClaimTrack.Api.Persistence.Migrations
                         .HasColumnType("character varying(3)")
                         .HasColumnName("currency");
 
+                    b.Property<DateOnly>("ExpiryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("expiry_date");
+
                     b.Property<Guid>("HolderId")
                         .HasColumnType("uuid")
                         .HasColumnName("holder_id");
+
+                    b.Property<DateOnly>("InceptionDate")
+                        .HasColumnType("date")
+                        .HasColumnName("inception_date");
 
                     b.Property<string>("Market")
                         .IsRequired()
