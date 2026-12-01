@@ -59,18 +59,18 @@ public class Claim
         if (claimant.Role != Role.Claimant)
             throw new NotAllowedException("Only claimants can submit claims.");
         if (policy.HolderId != claimant.Id)
-            throw new BusinessRuleException("The policy does not belong to this claimant.");
+            throw new BusinessRuleException("policyId", "The policy does not belong to this claimant.");
         if (estimatedLoss <= 0)
-            throw new BusinessRuleException("Estimated loss must be greater than zero.");
+            throw new BusinessRuleException("estimatedLoss", "Estimated loss must be greater than zero.");
         // incidentDate is the claimant's LOCAL date, but we only know UTC. In UTC+7/+8 markets "today" can
         // already be tomorrow in UTC terms, so allow up to UTC today + 1 day.
         if (incidentDate > DateOnly.FromDateTime(now.UtcDateTime).AddDays(1))
-            throw new BusinessRuleException("Incident date cannot be in the future.");
+            throw new BusinessRuleException("incidentDate", "Incident date cannot be in the future.");
         if (!policy.Covers(incidentDate))
-            throw new BusinessRuleException(
+            throw new BusinessRuleException("incidentDate",
                 $"The incident date is outside the policy's cover period ({policy.InceptionDate:yyyy-MM-dd} to {policy.ExpiryDate:yyyy-MM-dd}).");
-        RequireText(incidentLocation, "Incident location");
-        RequireText(description, "Description");
+        RequireText(incidentLocation, "incidentLocation", "Incident location");
+        RequireText(description, "description", "Description");
 
         var claim = new Claim
         {
@@ -115,7 +115,7 @@ public class Claim
         RequireStatus("set a reserve on", ClaimStatus.UnderReview, ClaimStatus.AwaitingInformation);
         RequireAssignedOfficer(officer);
         if (amount < 0)
-            throw new BusinessRuleException("Reserve cannot be negative.");
+            throw new BusinessRuleException("amount", "Reserve cannot be negative.");
 
         ReserveAmount = amount;
         Record(ClaimEventTypes.ReserveSet, officer, now, $"Reserve set to {amount} {Currency}", new ReserveSetData(amount, Currency));
@@ -129,7 +129,7 @@ public class Claim
         // Can't happen while UnderReview (answering is what moves it back), but the rule is explicit in the domain.
         if (OpenInformationRequest is not null)
             throw new InvalidTransitionException("There is already an open information request.");
-        RequireText(question, "Question");
+        RequireText(question, "question", "Question");
 
         var request = new InformationRequest(Guid.NewGuid(), Id, question.Trim(), officer.Id, now);
         _informationRequests.Add(request);
@@ -148,7 +148,7 @@ public class Claim
         var request = OpenInformationRequest;
         if (request is null || request.Id != requestId)
             throw new InvalidTransitionException("That information request is not open.");
-        RequireText(response, "Response");
+        RequireText(response, "response", "Response");
 
         request.Answer(response.Trim(), now);
         Status = ClaimStatus.UnderReview;
@@ -164,9 +164,9 @@ public class Claim
         if (policy.Id != PolicyId)
             throw new ArgumentException("Policy does not match the claim.", nameof(policy));
         if (amount <= 0)
-            throw new BusinessRuleException("Approved amount must be greater than zero.");
+            throw new BusinessRuleException("amount", "Approved amount must be greater than zero.");
         if (amount > policy.SumInsured)
-            throw new BusinessRuleException($"Approved amount cannot exceed the sum insured ({policy.SumInsured} {Currency}).");
+            throw new BusinessRuleException("amount", $"Approved amount cannot exceed the sum insured ({policy.SumInsured} {Currency}).");
 
         ApprovedAmount = amount;
         Status = ClaimStatus.Approved;
@@ -193,7 +193,7 @@ public class Claim
         // Any officer may reject an unassigned (Submitted) claim; after that only the assigned officer.
         if (Status != ClaimStatus.Submitted)
             RequireAssignedOfficer(officer);
-        RequireText(reason, "Reason");
+        RequireText(reason, "reason", "Reason");
 
         // Rejecting an unassigned claim makes the rejecting officer its owner, so workload counts it.
         AssignedOfficerId ??= officer.Id;
@@ -252,11 +252,11 @@ public class Claim
             throw new NotAllowedException("Only the officer assigned to this claim can do this.");
     }
 
-    private static void RequireText(string? value, string field)
+    private static void RequireText(string? value, string field, string label)
     {
         if (string.IsNullOrWhiteSpace(value))
-            throw new BusinessRuleException($"{field} is required.");
+            throw new BusinessRuleException(field, $"{label} is required.");
         if (value.Length > MaxTextLength)
-            throw new BusinessRuleException($"{field} must be at most {MaxTextLength} characters.");
+            throw new BusinessRuleException(field, $"{label} must be at most {MaxTextLength} characters.");
     }
 }
