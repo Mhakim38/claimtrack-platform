@@ -200,6 +200,7 @@ export class Assessment implements OnInit {
   }
 
   private run(action: Action, call: Observable<ClaimDetail>, success: string): void {
+    if (this.busy() !== null) return; // every officer action goes through here: one request at a time
     this.busy.set(action);
     this.errors.set({});
     call.subscribe({

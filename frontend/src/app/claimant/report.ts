@@ -100,6 +100,8 @@ export class Report implements OnInit {
   });
 
   submit(): void {
+    // Enter pressed twice or a double click: the disabled button alone doesn't stop a second form submit.
+    if (this.submitting()) return;
     this.submitted.set(true);
     this.serverError.set(null);
     if (this.form.invalid) {

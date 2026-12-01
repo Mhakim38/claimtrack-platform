@@ -166,6 +166,7 @@ export class Queue implements OnInit {
 
   /** From the list there is no version, so no If-Match; a second officer gets 409 from the API. */
   assign(c: ClaimListItem): void {
+    if (this.assigningId() !== null) return; // one assign at a time
     this.assigningId.set(c.id);
     this.actionError.set(null);
     this.api.assign(c.id).subscribe({
