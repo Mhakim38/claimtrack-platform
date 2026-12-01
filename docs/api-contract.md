@@ -17,6 +17,7 @@ Every error is `application/problem+json`. One table for the whole API:
 
 | Status | When |
 |---|---|
+| 400 | The request can't be read: malformed JSON, a value of the wrong type (`"amount": "abc"`, `pageSize=abc`, an invalid date), or a missing body |
 | 401 | `X-User-Id` missing, not a GUID, or not a known user |
 | 403 | Wrong role for the endpoint (e.g. a claimant calling an officer action, a manager trying to act), or an officer who isn't the claim's assigned officer |
 | 404 | The claim doesn't exist, **or it belongs to another claimant**. This applies to reads AND writes, so ids can't be probed |
