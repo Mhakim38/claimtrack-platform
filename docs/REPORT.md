@@ -55,7 +55,10 @@ from needing rework.
    reported **per currency** with no FX conversion.
 7. **Security by design:** claimants get 404 (not 403) for other people's claims, the reserve is hidden from claimants
    **by the API** (not just the UI), managers are view-only, and the dev identity refuses to start outside Development.
-8. **Ruthless scope:** real auth, uploads, payments, FX, reassignment and a dead-letter topic were left out on purpose. Each one
+8. **Technology:** PostgreSQL (transactions, sequence, numeric money, jsonb), EF Core, xUnit + Testcontainers on a real Postgres,
+   built-in OpenAPI + Scalar, and Angular standalone components with signals. **No cache on purpose:** claim status and exposure
+   must be correct, not fast. Reasoning and the next steps are in ADR-003.
+9. **Ruthless scope:** real auth, uploads, payments, FX, reassignment and a dead-letter topic were left out on purpose. Each one
    has a stated production path in `docs/scope.md`.
 
 ## Quality evidence
