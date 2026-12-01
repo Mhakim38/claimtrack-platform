@@ -138,6 +138,7 @@ export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 | What does the system need to know about liability exposure? | **Outstanding liability per open claim** = estimate → reserve → approved amount, as the claim progresses, capped at the sum insured. It's reported **per currency**, by market and type, with **no FX conversion**, because made-up rates would give a misleading total | [domain.md](docs/domain.md#liability-exposure) |
 
 ## Decisions, trade-offs and what was left out
+- **Time allocation:** backend first, and the frontend only after the API contract was stable. Timeline and reasoning: [`docs/REPORT.md`](docs/REPORT.md#how-i-allocated-the-time-and-why)
 - Decisions: [`docs/adr/`](docs/adr/), plus the "why" notes in [`docs/domain.md`](docs/domain.md) and [`docs/events.md`](docs/events.md)
 - Deliberate cuts (real auth, uploads, payments, FX, reassignment, dead-letter topic…) and the production path for each: [`docs/scope.md`](docs/scope.md)
 - **Identity is a development stand-in:** the `X-User-Id` header with seeded users. The API refuses to start outside Development while it's in place.
