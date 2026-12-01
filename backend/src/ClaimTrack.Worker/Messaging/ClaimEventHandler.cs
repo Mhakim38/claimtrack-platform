@@ -14,6 +14,10 @@ public class ClaimEventHandler(NotificationsDbContext db, ILogger<ClaimEventHand
         var envelope = JsonSerializer.Deserialize<ClaimEventEnvelope>(json, NotificationMessages.StrictJson)
             ?? throw new JsonException("Empty message.");
 
+        // Checked here because not every event type reads its payload when building the message.
+        if (envelope.Data.ValueKind != JsonValueKind.Object)
+            throw new JsonException("The envelope's data must be an object.");
+
         if (await db.ProcessedEvents.AnyAsync(p => p.EventId == envelope.EventId, ct))
         {
             logger.LogInformation("Skipping event {EventId}: already processed", envelope.EventId);
