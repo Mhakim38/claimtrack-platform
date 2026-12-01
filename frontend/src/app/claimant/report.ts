@@ -102,7 +102,8 @@ export class Report implements OnInit {
     this.serverError.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.focusFirstInvalid();
+      // After the next render, so aria-invalid is on the fields.
+      setTimeout(() => this.focusFirstInvalid());
       return;
     }
     const v = this.form.getRawValue();
