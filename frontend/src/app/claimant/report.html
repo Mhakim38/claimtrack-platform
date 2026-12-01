@@ -1,0 +1,79 @@
+<a class="back-link" routerLink="/my/claims">&lt; My claims</a>
+<h1>Report an incident</h1>
+
+@if (loadError(); as e) {
+  <div class="banner banner-error" role="alert">
+    <p><strong>{{ e.title }}</strong></p>
+    @if (e.detail) { <p>{{ e.detail }}</p> }
+    <button type="button" class="btn btn-sm" (click)="loadPolicies()">Retry</button>
+  </div>
+} @else if (!policiesLoading() && policies().length === 0) {
+  <div class="card">You have no policies, so you cannot report a claim.</div>
+} @else {
+  @if (serverError(); as e) {
+    @if (!e.errors || unmappedErrors().length) {
+      <div class="banner banner-error" role="alert" tabindex="-1">
+        <p><strong>Your claim was not submitted.</strong></p>
+        @if (e.detail) { <p>{{ e.detail }}</p> } @else if (!e.errors) { <p>{{ e.title }}</p> }
+        @for (m of unmappedErrors(); track m) { <p>{{ m }}</p> }
+      </div>
+    }
+  }
+
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label for="policyId">Policy</label>
+      <select id="policyId" formControlName="policyId"
+              [attr.aria-invalid]="!!error('policyId')" aria-describedby="policy-info policy-err">
+        <option value="" disabled>{{ policiesLoading() ? 'Loading policies...' : 'Select a policy' }}</option>
+        @for (p of policies(); track p.id) {
+          <option [value]="p.id">{{ p.policyNumber }} · {{ p.product }} · {{ p.market }}</option>
+        }
+      </select>
+      @if (policy(); as p) {
+        <p class="hint" id="policy-info">{{ p.product }} · {{ p.market }} · {{ p.currency }} · sum insured {{ p.sumInsured | money: p.currency }}</p>
+      }
+      @if (error('policyId'); as m) { <p class="field-error" id="policy-err">{{ m }}</p> }
+    </div>
+
+    <div class="field">
+      <label for="incidentDate">Incident date</label>
+      <input id="incidentDate" type="date" formControlName="incidentDate" [max]="today"
+             [attr.aria-invalid]="!!error('incidentDate')" aria-describedby="date-err">
+      @if (error('incidentDate'); as m) { <p class="field-error" id="date-err">{{ m }}</p> }
+    </div>
+
+    <div class="field">
+      <label for="incidentLocation">Location</label>
+      <input id="incidentLocation" type="text" formControlName="incidentLocation" [maxlength]="maxText" autocomplete="off"
+             [attr.aria-invalid]="!!error('incidentLocation')" aria-describedby="loc-err">
+      @if (error('incidentLocation'); as m) { <p class="field-error" id="loc-err">{{ m }}</p> }
+    </div>
+
+    <div class="field">
+      <label for="description">What happened</label>
+      <textarea id="description" rows="5" formControlName="description" [maxlength]="maxText"
+                [attr.aria-invalid]="!!error('description')" aria-describedby="desc-count desc-err"></textarea>
+      <p class="hint" id="desc-count">{{ descriptionCount() }} / {{ maxText }}</p>
+      @if (error('description'); as m) { <p class="field-error" id="desc-err">{{ m }}</p> }
+    </div>
+
+    <div class="field">
+      <label for="estimatedLoss">Estimated loss</label>
+      <div class="money-input">
+        <span aria-hidden="true">{{ policy()?.currency ?? '---' }}</span>
+        <input id="estimatedLoss" type="text" inputmode="decimal" formControlName="estimatedLoss" autocomplete="off"
+               [attr.aria-label]="'Estimated loss' + (policy() ? ' in ' + policy()!.currency : '')"
+               [attr.aria-invalid]="!!error('estimatedLoss')" aria-describedby="loss-err">
+      </div>
+      @if (error('estimatedLoss'); as m) { <p class="field-error" id="loss-err">{{ m }}</p> }
+    </div>
+
+    <div class="btn-row">
+      <button type="submit" class="btn btn-primary full-phone" [disabled]="submitting() || policiesLoading()">
+        {{ submitting() ? 'Submitting...' : 'Submit claim' }}
+      </button>
+      <a class="btn btn-link" routerLink="/my/claims">Cancel</a>
+    </div>
+  </form>
+}
