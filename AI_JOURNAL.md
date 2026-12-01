@@ -120,13 +120,14 @@ the Entry 1 analysis (drafting overlapped the end of the setup), and committed a
 brief analysis in Entry 1 (about 17:50–17:55) and installing the toolchain in Entry 2 (about 18:00–18:06).
 The reviewer AI suggested counting from 17:50. I count from 18:08, because installing an SDK is not assessment work.
 
-## Entry 5 — Tue 1 Dec 2026, 18:25–19:05 — Build, review and merge (PRs #1–#6)
+## Entry 5 — Tue 1 Dec 2026, 18:25–19:15 — Build, review and merge (PRs #1–#8)
 
 **What happened (timeline from the PRs):**
 - 18:29 **PR #1** events: docker-compose, outbox publisher, Kafka Worker. Verified with hand-made Kafka messages: duplicates → 1 notification, malformed → skipped.
-- 18:48 **PR #2** backend core: domain, Postgres, REST API, dashboards. Real end-to-end check: submit → Kafka → claimant notification in about 4s.
+- 18:47 **PR #2** backend core: domain, Postgres, REST API, dashboards. Real end-to-end check: submit → Kafka → claimant notification in about 4s.
   With Kafka stopped, the API kept working and the outbox drained in order once Kafka was back.
-- 18:50 **PR #3** review follow-ups · 19:00 **PR #4** API integration tests · 19:00 **PR #5** security follow-ups · 19:05 **PR #6** Angular frontend.
+- 18:50 **PR #3** review follow-ups · 18:58 **PR #4** API integration tests · 18:58 **PR #5** security follow-ups · 19:04 **PR #6** Angular frontend.
+- 19:08 **PR #7** and 19:15 **PR #8**: two fixes found by the end-to-end run in Chrome (IDR money rounded on screen; a same-instant double click could submit twice). End-to-end result: 30 of 30 flows passed (`docs/QA.md`).
 
 **Defects the review AIs caught before merge (the builder AIs had missed them):**
 | Caught by | Defect | Fix |
@@ -139,6 +140,7 @@ The reviewer AI suggested counting from 17:50. I count from 18:08, because insta
 | UX judge | The officer's "Unassigned" queue would have **filled with rejected claims** | Rejecting an unassigned claim assigns it to the rejecting officer; the tab filters on Submitted |
 | UX judge | After a 409, the page could stay stuck in "paused while you edit" | Only visible forms count as editing |
 | Tester | `status=Submitted,UnderReview` was **silently combined** into a wrong filter | Comma lists → 422 |
+| Tester (browser E2E) | IDR amounts **rounded on screen** (100.50 shown as "IDR 101") while the API stored 100.50 | Money always formatted with 2 decimals (PR #7) |
 | Security reviewer | Staff names left in code comments; a NUL in a Kafka message would be retried forever | Comments reworded; message skipped |
 
 **"Did you see the test fail?"** The race test was checked by removing the version concurrency token: both officers got 200
