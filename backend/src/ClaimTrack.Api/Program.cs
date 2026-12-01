@@ -48,6 +48,12 @@ builder.Services.AddOpenApi(o => o.AddDevUserHeader());
 
 var app = builder.Build();
 
+// The X-User-Id identity is a development stand-in (docs/scope.md), so refuse to run anywhere else.
+if (!app.Environment.IsDevelopment())
+    throw new InvalidOperationException(
+        "ClaimTrack.Api uses the development X-User-Id identity and only runs with ASPNETCORE_ENVIRONMENT=Development. " +
+        "Replace it with real authentication (e.g. JWT bearer) before running in any other environment.");
+
 // ---- Development: migrate and seed --------------------------------------------------------------
 if (app.Environment.IsDevelopment())
 {
