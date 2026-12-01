@@ -20,6 +20,7 @@ public static class ClaimEndpoints
         // Shared
         claims.MapGet("/", ListClaims)
             .Produces<PagedResult<ClaimListItem>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest) // e.g. pageSize=abc
             .ProducesValidationProblem(StatusCodes.Status422UnprocessableEntity);
         claims.MapGet("/{id:guid}", GetClaim)
             .Produces<ClaimDetail>()
